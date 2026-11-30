@@ -1,0 +1,217 @@
+{% load static %}
+{% load persian %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}تاتلی دانه | فروشگاه اینترنتی نقل، حلوا، باسلوق و عرقیات گیاهی{% endblock title %}</title>
+    <meta name="description" content="تاتلی دانه - فروشگاه اینترنتی نقل، حلوا، باسلوق و عرقیات گیاهی با کیفیت سنتی ایران">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    {% block extra_css %}{% endblock extra_css %}
+</head>
+<body {% block body_attrs %}{% endblock body_attrs %}>
+
+    {% include 'includes/messages.html' %}
+
+    <!-- Header / Navbar -->
+    <header class="site-header">
+        <div class="header-top">
+            <div class="container">
+                <div class="top-left">
+                    <span class="top-text"> ساعت کاری: ۹ تا ۲۲</span>
+                    <span class="top-text"> پشتیبانی:09907907947  </span>
+                </div>
+                <div class="top-right top-links">
+                    {% if user.is_authenticated and user.is_manager %}
+                        <a href="{% url 'management:dashboard' %}" class="top-link"><i class="fa-solid fa-gauge"></i> مدیریت</a>
+                    {% endif %}
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'account:profile' %}" class="top-link"><i class="fa-regular fa-user"></i> پروفایل</a>
+                        <a href="{% url 'account:address_list' %}" class="top-link"> آدرس‌ها</a>
+                        <a href="{% url 'orders:order_list' %}" class="top-link"> سفارشات</a>
+                        <a href="{% url 'wallet:wallet_detail' %}" class="top-link">والت</a>
+                        <a href="{% url 'wallet:return_tracking_list' %}" class="top-link">مرجوعی‌ها</a>
+                        <a href="{% url 'account:logout' %}" class="top-link"><i class="fa-solid fa-right-from-bracket"></i> خروج</a>
+                    {% else %}
+                        <a href="{% url 'account:login' %}" class="top-link">ورود</a>
+                        <a href="{% url 'account:register' %}" class="top-link btn-outline-sm">عضویت</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="header-main">
+            <div class="container header-flex">
+                <a href="{% url 'home:home' %}" class="logo">
+                    <img src="{% static 'images/tatli-logo-circle-no-margin.png' %}" width="85" height="85" alt="cdc">
+                    <span>TATLI DENE</span>
+                </a>
+
+                <nav class="main-nav">
+                    <ul class="nav-list">
+                        <li><a href="{% url 'home:home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">صفحه اصلی</a></li>
+                        <li><a href="{% url 'shop:product_list' %}" class="{% if request.resolver_match.app_name == 'shop' %}active{% endif %}">همه محصولات</a></li>
+                        <li class="nav-dropdown">
+                            <a href="#" class="nav-dropdown-toggle">دسته بندی <i class="fa-solid fa-chevron-down"></i></a>
+                            <ul class="nav-dropdown-menu">
+                                {% for cat in nav_categories %}
+                                <li><a href="{{ cat.get_absolute_url }}" class="{% if request.resolver_match.url_name == 'category_detail' and request.resolver_match.kwargs.slug == cat.slug %}active{% endif %}">{{ cat.title }}</a></li>
+                                {% empty %}
+                                <li><span class="nav-dropdown-empty">دسته‌بندی پیدا نشد</span></li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                        <li><a href="{% url 'home:about' %}" class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}">درباره ما</a></li>
+                        <li><a href="{% url 'home:contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}">تماس با ما</a></li>
+                    </ul>
+                </nav>
+
+                <div class="header-actions">
+                    <form action="{% url 'shop:product_list' %}" method="get" class="search-form" style="display:flex; align-items:center; gap:8px; display:none;">
+                        <input type="text" name="q" placeholder="جستجو در محصولات..." class="icon-btn" style="width:150px; justify-content:flex-start; padding:0 12px; text-align:right;">
+                        <button type="submit" class="icon-btn" style="background:#15803D; color:#fff;"><i class="fa-solid fa-magnifying-glass"></i></button>
+                    </form>
+                    <a href="{% url 'orders:cart_detail' %}" class="icon-btn cart-btn" title="سبد خرید">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        <span class="cart-count">{{ cart_item_count }}</span>
+                    </a>
+                    <button id="themeToggle" class="icon-btn" title="تغییر تم (تاریک / روشن)" aria-label="تغییر تم" style="background:rgba(21,128,61,0.08); border:1px solid rgba(21,128,61,0.18); color:#15803D; width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center;">
+                        <i class="fa-regular fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="site-main">
+        {% block content %}{% endblock content %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-col">
+                <h4 class="footer-title">درباره تاتلی دانه</h4>
+                <p class="footer-text">با نقل‌های خوش‌طعم و باکیفیت تاتلی، لحظه‌های شیرین زندگی‌تان را خاص‌تر کنید؛ تجربه‌ای دلنشین از عطر، طعم و اصالت.</p>
+                <div class="social-links">
+                    <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="https://t.me/Oucant"><i class="fa-brands fa-telegram"></i></a>
+                    <a href="#"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4 class="footer-title">دسته‌بندی‌ها</h4>
+                <ul class="footer-links">
+                    <li><a href="{% url 'shop:category_detail' slug='noghl' %}">نقل</a></li>
+                    <li><a href="{% url 'shop:category_detail' slug='halva' %}">حلوا</a></li>
+                    <li><a href="{% url 'shop:category_detail' slug='basloogh' %}">باسلوق</a></li>
+                    <li><a href="{% url 'shop:category_detail' slug='araqiat' %}">عرقیات گیاهی</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4 class="footer-title">خدمات مشتری</h4>
+                <ul class="footer-links">
+                    <li><a href="{% url 'orders:cart_detail' %}">سبد خرید</a></li>
+                    <li><a href="{% url 'account:profile' %}">حساب کاربری</a></li>
+                    <li><a href="{% url 'home:about' %}">درباره ما</a></li>
+                    <li><a href="{% url 'home:contact' %}">تماس با ما</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4 class="footer-title">ارتباط با ما</h4>
+                <ul class="contact-list contact-list">
+                    <li><i class="fa-regular fa-map-marker-alt"></i>
+اورمیه, خیابان امین, کوی مهندس</li>
+                    <li><i class="fa-regular fa-envelope"></i>heidariroham10@gmail.com</li>
+                    <li><i class="fa-regular fa-phone"></i>09907907947</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <p>&copy; ۱۴۰۵ تاتلی دانه - کلیه حقوق محفوظ است.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mainNav = document.querySelector('.main-nav');
+        if (mobileMenuBtn && mainNav) {
+            mobileMenuBtn.addEventListener('click', () => {
+                mainNav.classList.toggle('nav-open');
+                document.body.classList.toggle('nav-open');
+            });
+        }
+
+        // Close mobile nav when clicking a link
+        document.querySelectorAll('.main-nav a').forEach(a => {
+            a.addEventListener('click', () => {
+                if (mainNav) mainNav.classList.remove('nav-open');
+                document.body.classList.remove('nav-open');
+            });
+        });
+
+        // Reveal on scroll
+        const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -60px 0px' };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('revealed');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // دسته‌بندی درایوپان (باز و بسته با کلیک)
+        document.querySelectorAll('.nav-dropdown-toggle').forEach(toggle => {
+            toggle.addEventListener('click', (e) => {
+                e.preventDefault();
+                const parent = toggle.closest('.nav-dropdown');
+                parent.classList.toggle('open');
+            });
+        });
+        // بسته کردن منو وقتی کلیک می‌شود بیرون از دستورالعمل
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.nav-dropdown')) {
+                document.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock extra_js %}
+    <script>
+        // Theme toggle (dark / light mode) — persists across all pages via localStorage
+        (function () {
+            const html = document.documentElement;
+            const key = 'td-theme';
+            const saved = localStorage.getItem(key);
+            const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = saved === 'dark' || (saved === null && systemDark);
+            if (isDark) html.classList.add('dark-mode');
+            const btn = document.getElementById('themeToggle');
+            if (btn) {
+                const updateIcon = function () {
+                    btn.innerHTML = html.classList.contains('dark-mode')
+                        ? '<i class="fa-solid fa-sun"></i>'
+                        : '<i class="fa-regular fa-moon"></i>';
+                };
+                btn.addEventListener('click', function () {
+                    html.classList.toggle('dark-mode');
+                    const dark = html.classList.contains('dark-mode');
+                    localStorage.setItem(key, dark ? 'dark' : 'light');
+                    updateIcon();
+                });
+                updateIcon();
+            }
+        })();
+    </script>
+</body>
+</html>
