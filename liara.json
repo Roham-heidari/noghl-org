@@ -2,7 +2,7 @@
   "django": {
     "pythonVersion": "3.12",
     "timezone": "Asia/Tehran",
+    "settingsFile": "noghl/settings.py",
     "collectStatic": false
-  },
-  "settingsFile": "./noghl/settings.py"
+  }
 }
