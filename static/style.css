@@ -804,16 +804,19 @@ button {
     inset: 0;
     z-index: 1000;
     display: none;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     background: rgba(0,0,0,0.92);
-    padding: 20px;
+    padding: 12px;
     box-sizing: border-box;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 }
 .lightbox-inner {
     position: relative;
-    max-width: 90vw;
-    max-height: 85vh;
+    max-width: 100%;
+    width: 100%;
     display: flex; align-items: center; justify-content: center;
 }
 .lightbox-inner img {
@@ -877,6 +880,25 @@ button {
 }
 .lightbox-thumb:hover { opacity: 1; transform: translateY(-2px); }
 .lightbox-thumb.active { border-color: #15803D; opacity: 1; box-shadow: 0 0 0 3px rgba(21,128,61,0.15); }
+
+/* ---------- Lightbox on phones ---------- */
+@media (max-width: 640px) {
+    .lightbox { padding: 8px; }
+    .lightbox-inner img { max-height: 60vh; border-radius: 8px; }
+    .lightbox-close {
+        top: 10px; right: 10px;
+        width: 44px; height: 44px;
+        font-size: 1.35rem;
+    }
+    .lightbox-prev, .lightbox-next {
+        width: 52px; height: 52px;
+        font-size: 1.5rem;
+    }
+    .lightbox-prev { left: 6px; }
+    .lightbox-next { right: 6px; }
+    .lightbox-thumbs { margin-top: 10px; gap: 6px; }
+    .lightbox-thumb { width: 48px; height: 48px; }
+}
 
 .product-header {
     display: flex;

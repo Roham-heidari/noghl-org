@@ -32,7 +32,7 @@
                     {% endif %}
                     {% endfor %}
                 </div>
-                <p class="gallery-hint">کلیک برای بزرگنمایی • اسکرول روی تصویر برای زوم</p>
+                <p class="gallery-hint">کلیک / لمس برای بزرگنمایی تصویر • دابل‌کلیک یا دکمه بزرگنمایی برای صفحه بزرگ</p>
             </div>
 
             <!-- Lightbox / Zoom Modal -->
@@ -288,11 +288,15 @@
             });
         }
 
-        // Click to open lightbox
+        // Click / tap to open lightbox (single tap works on phones too)
         if (zoomBtn && mainWrap) {
-            zoomBtn.addEventListener('click', () => openLightbox());
+            zoomBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openLightbox();
+            });
         }
         mainWrap.addEventListener('dblclick', () => openLightbox());
+        mainWrap.addEventListener('click', () => openLightbox());
 
         // ---------- Lightbox ----------
         const lightbox = document.getElementById('lightbox');
@@ -325,13 +329,22 @@
             buildLightboxThumbs();
         }
 
+        let lockScrollY = 0;
+
         function openLightbox(){
             if (!lightbox || imageSrcs.length === 0) return;
-            currentIdx = imageSrcs.indexOf(mainImg.src) >= 0 ? imageSrcs.indexOf(mainImg.src) : 0;
+            // Lock page scroll so the background cannot scroll (works on iOS Safari too)
+            lockScrollY = window.scrollY || window.pageYOffset || 0;
+            document.body.style.overflow = 'hidden';
+            document.body.style.position = 'fixed';
+            document.body.style.top = `-${lockScrollY}px`;
+            document.body.style.width = '100%';
+
+            currentIdx = imageSrcs.findIndex(src => mainImg.src.endsWith(src));
+            if (currentIdx < 0) currentIdx = 0;
             updateLightbox();
             lightbox.style.display = 'flex';
             lightbox.setAttribute('aria-hidden', 'false');
-            document.body.style.overflow = 'hidden';
         }
 
         function closeLightbox(){
@@ -339,6 +352,10 @@
             lightbox.style.display = 'none';
             lightbox.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
+            document.body.style.position = '';
+            document.body.style.top = '';
+            document.body.style.width = '';
+            window.scrollTo(0, lockScrollY);
         }
 
         if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
@@ -360,6 +377,28 @@
                 if (e.key === 'ArrowRight') { currentIdx = (currentIdx + 1) % imageSrcs.length; updateLightbox(); }
             }
         });
+
+        // Swipe left/right inside lightbox to change image (phones)
+        let touchStartX = 0, touchStartY = 0;
+        if (lightbox) {
+            lightbox.addEventListener('touchstart', e => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }, { passive: true });
+            lightbox.addEventListener('touchend', e => {
+                if (lightbox.style.display !== 'flex') return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 45) {
+                    if (dx > 0) {
+                        currentIdx = (currentIdx - 1 + imageSrcs.length) % imageSrcs.length;
+                    } else {
+                        currentIdx = (currentIdx + 1) % imageSrcs.length;
+                    }
+                    updateLightbox();
+                }
+            }, { passive: true });
+        }
     })();
 
     /* ---------- Weight variant selector ---------- */
@@ -370,10 +409,10 @@
         const weightHint = document.querySelector('.weight-hint');
         const qtyInput = document.getElementById('qtyInput');
 
-        if (!select || !priceEl || !weightInput) return;
+        if (!select || !priceEl || !weightInput || !weightHint) return;
 
-        const basePrice = {{ product.unit_price }};
-        const baseWeight = {{ product.weight }};
+        const basePrice = parseInt({{ product.unit_price|default:0 }}) || 0;
+        const baseWeight = parseInt({{ product.weight|default:0 }}) || 0;
 
         select.addEventListener('change', function(){
             const selected = this.options[this.selectedIndex];
