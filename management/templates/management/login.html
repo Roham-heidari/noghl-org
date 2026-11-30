@@ -1,0 +1,147 @@
+{% extends 'management/base.html' %}
+{% load static %}
+
+{% block title %}ورود به پنل مدیریت تاتلی دانه{% endblock title %}
+{% block page_title %}ورود به پنل مدیریت{% endblock page_title %}
+{% block breadcrumb_item %}ورود{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-login-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: calc(100vh - 140px);
+        padding: 30px;
+        background: linear-gradient(135deg, #fdfaf5 0%, #f3e8d4 100%);
+    }
+    .mg-login-card {
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 24px;
+        padding: 40px;
+        width: 100%;
+        max-width: 420px;
+        box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.12);
+    }
+    .mg-login-header {
+        text-align: center;
+        margin-bottom: 28px;
+    }
+    .mg-login-header i {
+        font-size: 2rem;
+        color: #15803D;
+        margin-bottom: 12px;
+    }
+    .mg-login-header h1 {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: #2d221d;
+        margin: 0 0 6px;
+    }
+    .mg-login-header p {
+        color: #7a6f66;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+    .mg-form-group {
+        margin-bottom: 20px;
+    }
+    .mg-form-group label {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #3d342e;
+        display: block;
+        margin-bottom: 6px;
+    }
+    .mg-form-group input {
+        width: 100%;
+        padding: 14px 18px;
+        border: 1px solid #d4c6b0;
+        border-radius: 14px;
+        background: #fdfaf5;
+        color: #3d342e;
+        font-family: inherit;
+        font-size: 0.95rem;
+        transition: all 0.25s;
+    }
+    .mg-form-group input:focus {
+        outline: none;
+        border-color: #15803D;
+        background: #fff;
+        box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.08);
+    }
+    .mg-login-btn {
+        width: 100%;
+        padding: 14px;
+        background: #15803D;
+        color: #fff;
+        border: none;
+        border-radius: 14px;
+        font-weight: 700;
+        font-size: 1rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-top: 8px;
+    }
+    .mg-login-btn:hover {
+        background: #0f5f2e;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 16px -6px rgba(21, 128, 61, 0.35);
+    }
+    .mg-login-footer {
+        margin-top: 24px;
+        text-align: center;
+        font-size: 0.88rem;
+        color: #7a6f66;
+    }
+    .mg-login-footer a {
+        color: #15803D;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .mg-login-footer a:hover { text-decoration: underline; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-login-wrap">
+    <div class="mg-login-card">
+        <div class="mg-login-header">
+            <i class="fa-solid fa-candy-cane"></i>
+            <h1>ورود به پنل مدیریت</h1>
+            <p>تاتلی دانه — فروشگاه اینترنتی نقل، حلوا، باسلوق و عرقیات گیاهی</p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mg-alert mg-alert-{{ message.tags }}">
+                    {{ message }}
+                    <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" action="{% url 'management:login' %}">
+            {% csrf_token %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <div class="mg-form-group">
+                <label for="email">ایمیل</label>
+                <input type="email" id="email" name="email" placeholder="ایمیل خود را وارد کنید" required>
+            </div>
+            <div class="mg-form-group">
+                <label for="password">رمز عبور</label>
+                <input type="password" id="password" name="password" placeholder="رمز عبور خود را وارد کنید" required>
+            </div>
+            <button type="submit" class="mg-login-btn">ورود به پنل</button>
+        </form>
+
+        <div class="mg-login-footer">
+            <a href="{% url 'home:home' %}"><i class="fa-solid fa-chevron-right"></i> بازگشت به فروشگاه</a>
+        </div>
+    </div>
+</div>
+{% endblock content %}

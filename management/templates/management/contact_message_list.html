@@ -1,0 +1,124 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}پیام‌های تماس{% endblock title %}
+{% block page_title %}مدیریت پیام‌های تماس{% endblock page_title %}
+{% block breadcrumb_item %}پیام‌های تماس{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-filter-bar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 18px;
+        background: rgba(255,255,255,0.5);
+        padding: 16px 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.5);
+    }
+    .mg-filter-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #7a6f66;
+    }
+    .mg-select, .mg-input {
+        padding: 8px 14px;
+        border: 1px solid #d4c6b0;
+        border-radius: 10px;
+        background: #fff;
+        font-family: inherit;
+        font-size: 0.88rem;
+        color: #3d342e;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>پیام‌های تماس مشتریان</h2>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-filter-bar">
+    <span class="mg-filter-label">وضعیت:</span>
+    <a href="{% url 'management:contact_message_list' %}" class="mg-btn mg-btn-ghost mg-btn-sm {% if not read_filter %}mg-btn-primary{% endif %}">همه</a>
+    <a href="?read=unread" class="mg-btn mg-btn-ghost mg-btn-sm {% if read_filter == 'unread' %}mg-btn-primary{% endif %}">خوانده نشده</a>
+    <a href="?read=read" class="mg-btn mg-btn-ghost mg-btn-sm {% if read_filter == 'read' %}mg-btn-primary{% endif %}">خوانده شده</a>
+</div>
+
+<div class="mg-card">
+    <div class="mg-card-body" style="padding:0;">
+        {% if contact_messages %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>نام</th>
+                    <th style="width:140px;">ایمیل</th>
+                    <th style="width:120px;">تلفن</th>
+                    <th>موضوع</th>
+                    <th style="width:100px;">وضعیت</th>
+                    <th style="width:140px;">تاریخ</th>
+                    <th style="width:120px;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for msg in contact_messages %}
+                <tr {% if not msg.is_read %}style="background:rgba(21,128,61,0.05);"{% endif %}>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ msg.name }}</strong></td>
+                    <td>{{ msg.email }}</td>
+                    <td>{{ msg.phone|default:'—' }}</td>
+                    <td>{{ msg.subject }}</td>
+                    <td>
+                        <span class="mg-badge-pill {% if not msg.is_read %}mg-badge-unread{% else %}mg-badge-read{% endif %}">
+                            {% if not msg.is_read %}خوانده نشده{% else %}خوانده شده{% endif %}
+                        </span>
+                    </td>
+                    <td>{{ msg.created_at|date:"Y/m/d H:i" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'management:contact_message_read' msg.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            {% if not msg.is_read %}
+                                <button type="submit" class="mg-btn mg-btn-ghost mg-btn-sm">خوانده شده</button>
+                            {% else %}
+                                <span style="color:#9a8a7c;">—</span>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:36px 24px;">
+            <i class="fa-regular fa-envelope"></i>
+            <h3>هیچ پیامی یافت نشد</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mg-pagination">
+    {% if contact_messages.has_previous %}
+        <a href="?page={{ contact_messages.previous_page_number }}">قبلی</a>
+    {% endif %}
+    <span class="current">{{ contact_messages.number }} از {{ contact_messages.paginator.num_pages }}</span>
+    {% if contact_messages.has_next %}
+        <a href="?page={{ contact_messages.next_page_number }}">بعدی</a>
+    {% endif %}
+</div>
+{% endblock content %}

@@ -1,0 +1,190 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}مدیریت محصولات{% endblock title %}
+{% block page_title %}مدیریت محصولات{% endblock page_title %}
+{% block breadcrumb_item %}محصولات{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-filter-bar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 18px;
+        background: rgba(255,255,255,0.5);
+        padding: 16px 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.5);
+    }
+    .mg-filter-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #7a6f66;
+    }
+    .mg-select, .mg-input {
+        padding: 8px 14px;
+        border: 1px solid #d4c6b0;
+        border-radius: 10px;
+        background: #fff;
+        font-family: inherit;
+        font-size: 0.88rem;
+        color: #3d342e;
+    }
+    .mg-product-img {
+        width: 48px; height: 48px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid #e7dccf;
+        background: #f3e8d4;
+    }
+    .mg-stock-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+    .mg-stock-ok { background: #dcfce7; color: #166534; }
+    .mg-stock-low { background: #fef3c7; color: #92400e; }
+    .mg-stock-out { background: #fee2e2; color: #991b1b; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>مدیریت محصولات</h2>
+    </div>
+    <a href="{% url 'management:product_add' %}" class="mg-btn mg-btn-primary"><i class="fa-solid fa-plus"></i> افزودن محصول جدید</a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-filter-bar">
+    <form method="get">
+        <span class="mg-filter-label">جستجو:</span>
+        <input type="text" name="q" value="{{ q }}" class="mg-input" placeholder="جستجو در محصولات...">
+        <span class="mg-filter-label">دسته‌بندی:</span>
+        <select name="category" class="mg-select">
+            <option value="">همه دسته‌بندی‌ها</option>
+            {% for cat in categories %}
+                <option value="{{ cat.slug }}" {% if category_slug == cat.slug %}selected{% endif %}>{{ cat.title }}</option>
+            {% endfor %}
+        </select>
+        <span class="mg-filter-label">موجودی:</span>
+        <select name="stock" class="mg-select">
+            <option value="" {% if not stock_filter %}selected{% endif %}>همه</option>
+            <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>کم موجودی (≤ ۵)</option>
+            <option value="out" {% if stock_filter == 'out' %}selected{% endif %}ناموجود (۰)</option>
+            <option value="in" {% if stock_filter == 'in' %}selected{% endif %}موجود (> ۵)</option>
+        </select>
+        <span class="mg-filter-label">مرتب‌سازی:</span>
+        <select name="sort" class="mg-select">
+            <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>جدیدترین</option>
+            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>قیمت: پایین به بالا</option>
+            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>قیمت: بالا به پایین</option>
+            <option value="name" {% if sort == 'name' %}selected{% endif %}>نام الفبا</option>
+        </select>
+        <button type="submit" class="mg-btn mg-btn-primary mg-btn-sm">اعمال فیلتر</button>
+        <a href="{% url 'management:product_list' %}" class="mg-btn mg-btn-ghost mg-btn-sm">پاک کردن</a>
+    </form>
+</div>
+
+<div class="mg-card">
+    <div class="mg-card-body" style="padding:0;">
+        {% if products %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>تصویر</th>
+                    <th>عنوان محصول</th>
+                    <th>دسته‌بندی</th>
+                    <th>قیمت</th>
+                    <th>موجودی</th>
+                    <th>وضعیت</th>
+                    <th style="width:140px;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}" class="mg-product-img" alt="{{ product.title }}">
+                        {% else %}
+                            <div class="mg-product-img" style="display:flex;align-items:center;justify-content:center;font-size:1rem;color:#b45309;">📦</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ product.title }}</strong><br>
+                        <span style="font-size:0.8rem;color:#7a6f66;">{{ product.slug }}</span>
+                    </td>
+                    <td>{{ product.category.title }}</td>
+                    <td>
+                        {% if product.has_discount %}
+                            <span style="color:#15803D;font-weight:700;">{{ product.discount_price|intcomma }}</span>
+                            <span style="color:#9a8a7c;text-decoration:line-through;font-size:0.85rem;"> {{ product.price|intcomma }}</span>
+                            <span style="font-size:0.75rem;color:#b45309;background:#fef3c7;padding:2px 6px;border-radius:6px;">–{{ product.discount_percent }}%</span>
+                        {% else %}
+                            {{ product.price|intcomma }} تومان
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if product.stock == 0 %}
+                            <span class="mg-stock-badge mg-stock-out">{{ product.stock }}</span>
+                        {% elif product.stock <= 5 %}
+                            <span class="mg-stock-badge mg-stock-low">{{ product.stock }}</span>
+                        {% else %}
+                            <span class="mg-stock-badge mg-stock-ok">{{ product.stock }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if product.is_active %}
+                            <span class="mg-badge-pill mg-badge-paid">فعال</span>
+                        {% else %}
+                            <span class="mg-badge-pill mg-badge-cancelled">غیرفعال</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'management:product_edit' product.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm">ویرایش</a>
+                        <a href="{% url 'management:product_images' product.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm">تصاویر</a>
+                        <button class="mg-btn mg-btn-danger mg-btn-sm" data-confirm="مطمئن به حذف محصول «{{ product.title }}» هستید؟" onclick="if(confirm(this.getAttribute('data-confirm'))){ fetch('{% url 'management:product_delete' product.pk %}',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}'}}).then(()=>location.reload());}">حذف</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:36px 24px;">
+            <i class="fa-regular fa-box"></i>
+            <h3>هیچ محصولی یافت نشد</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mg-pagination">
+    {% if products.has_previous %}
+        <a href="?page={{ products.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if stock_filter %}&stock={{ stock_filter }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}">قبلی</a>
+    {% endif %}
+    <span class="current">{{ products.number }} از {{ products.paginator.num_pages }}</span>
+    {% if products.has_next %}
+        <a href="?page={{ products.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if stock_filter %}&stock={{ stock_filter }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}">بعدی</a>
+    {% endif %}
+</div>
+{% endblock content %}

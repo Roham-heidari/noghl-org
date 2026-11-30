@@ -1,0 +1,5 @@
+Django==5.2.7
+Pillow
+gunicorn
+psycopg[binary]==3.3.9
+whitenoise

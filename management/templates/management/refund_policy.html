@@ -1,0 +1,102 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}سیاست استرداد{% endblock title %}
+{% block page_title %}تنظیمات سياسة استرداد{% endblock page_title %}
+{% block breadcrumb_item %}
+    <a href="{% url 'management:settings' %}">تنظیمات</a>
+    <li>سیاست استرداد</li>
+{% endblock breadcrumb_item %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>سیاست استرداد وجه</h2>
+        <p style="color:#7a6f66; font-size:0.9rem; margin-top:4px;">تنظیم درصد استرداد برای لغو و مرجوعی (برحسب تومان و درصد)</p>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-card">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-file-contract"></i> سياسة فعلی (نسخه {{ policy.version }})</h3></div>
+    <div class="mg-card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="mg-form-row" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:18px;">
+                <div class="mg-form-group" style="flex:1 1 260px; margin-bottom:0;">
+                    <label>درصد استرداد لغو در حالت پردازش <span style="color:#dc2626;">*</span></label>
+                    <input type="number" name="processing_cancellation_percent" value="{{ policy.processing_cancellation_percent }}" min="0" max="100" required class="mg-input" style="width:100%; padding:8px 12px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                    <p style="font-size:0.78rem;color:#7a6f66; margin-top:4px;">درصدی از مبلغ قابل استرداد که هنگام لغو قبل از ارسال محصول بازمی‌گردد.</p>
+                </div>
+                <div class="mg-form-group" style="flex:1 1 260px; margin-bottom:0;">
+                    <label>درصد استرداد لغو در حالت ارسال شده <span style="color:#dc2626;">*</span></label>
+                    <input type="number" name="shipped_cancellation_percent" value="{{ policy.shipped_cancellation_percent }}" min="0" max="100" required class="mg-input" style="width:100%; padding:8px 12px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                    <p style="font-size:0.78rem;color:#7a6f66; margin-top:4px;">درصد استرداد وقتی سفارش ارسال شده و بعد از آن لغو می‌شود.</p>
+                </div>
+                <div class="mg-form-group" style="flex:1 1 260px; margin-bottom:0;">
+                    <label>درصد استرداد مرجوعی تایید شده <span style="color:#dc2626;">*</span></label>
+                    <input type="number" name="approved_return_percent" value="{{ policy.approved_return_percent }}" min="0" max="100" required class="mg-input" style="width:100%; padding:8px 12px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                    <p style="font-size:0.78rem;color:#7a6f66; margin-top:4px;">درصد استرداد برای مرجوعی‌هایی که مدیر تایید می‌کند.</p>
+                </div>
+            </div>
+
+            <div class="mg-form-row" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:24px; align-items:flex-end;">
+                <div class="mg-form-group" style="flex-direction:row;align-items:center;gap:10px;margin-bottom:0;flex:1 1 260px;">
+                    <input type="checkbox" name="shipping_fees_refundable" id="shipping_fees_refundable" {% if policy.shipping_fees_refundable %}checked{% endif %}>
+                    <label for="shipping_fees_refundable" style="margin-bottom:0;">هزینه ارسال قابل استرداد است</label>
+                </div>
+                <div class="mg-form-group" style="flex-direction:row;align-items:center;gap:10px;margin-bottom:0;flex:1 1 260px;">
+                    <input type="checkbox" name="discounts_affect_refund" id="discounts_affect_refund" {% if policy.discounts_affect_refund %}checked{% endif %}>
+                    <label for="discounts_affect_refund" style="margin-bottom:0;">تخفیف‌ها و کوponها در محاسبه استرداد تأثیر دارند</label>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button type="submit" class="mg-btn mg-btn-primary">ذخیره تغییرات سياسة</button>
+                <a href="{% url 'management:settings' %}" class="mg-btn mg-btn-ghost">بازگشت به تنظیمات</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Change Log -->
+{% if policy.change_logs.all %}
+<div class="mg-card" style="margin-top:20px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-history"></i> تاریخچه تغییرات سیاست</h3></div>
+    <div class="mg-card-body">
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:200px;">فیلد تغییر یافته</th>
+                    <th style="width:160px;">مقدار قبلی</th>
+                    <th style="width:160px;">مقدار جدید</th>
+                    <th style="width:180px;">تغییرات توسط</th>
+                    <th style="width:180px;">تاریخ تغییر</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in policy.change_logs.all %}
+                <tr>
+                    <td>{{ log.field_name }}</td>
+                    <td>{{ log.old_value|default:'—' }}</td>
+                    <td>{{ log.new_value|default:'—' }}</td>
+                    <td>{{ log.changed_by.get_full_name|default:'—' }}</td>
+                    <td>{{ log.changed_at|date:"Y/m/d H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock content %}

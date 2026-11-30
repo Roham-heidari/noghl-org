@@ -1,0 +1,75 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}تصاویر محصول - {{ product.title }}{% endblock title %}
+{% block page_title %}مدیریت تصاویر{% endblock page_title %}
+{% block breadcrumb_item %}
+    <a href="{% url 'management:product_list' %}">محصولات</a>
+    <li><a href="{% url 'management:product_edit' product.pk %}">{{ product.title }}</a></li>
+    <li>تصاویر</li>
+{% endblock breadcrumb_item %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>تصاویر محصول: {{ product.title }}</h2>
+    </div>
+    <a href="{% url 'management:product_edit' product.pk %}" class="mg-btn mg-btn-ghost"><i class="fa-solid fa-arrow-left"></i> بازگشت به ویرایش محصول</a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-card">
+    <div class="mg-card-body">
+        <h3 style="margin-bottom:16px;">افزودن تصویر جدید</h3>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mg-form-row">
+                <div class="mg-form-group" style="flex:1;">
+                    <label>انتخاب تصاویر
+                        <span style="font-size:0.85rem;color:#7a6f66;font-weight:400;">(می‌توانید چندین تصویر انتخاب کنید)</span>
+                    </label>
+                    <input type="file" name="image" accept="image/*" multiple required>
+                </div>
+                <div class="mg-form-group" style="flex-direction:row;align-items:center;gap:8px;">
+                    <input type="checkbox" name="is_main" id="is_main">
+                    <label for="is_main" style="margin-bottom:0;">تصویر اصلی</label>
+                </div>
+            </div>
+            <button type="submit" class="mg-btn mg-btn-primary">افزودن تصویر</button>
+        </form>
+    </div>
+</div>
+
+<div class="mg-card">
+    <div class="mg-card-body">
+        <h3 style="margin-bottom:16px;">تصاویر فعلی</h3>
+        {% if images %}
+        <div class="mg-image-list">
+            {% for img in images %}
+            <div class="mg-image-item">
+                <img src="{{ img.image.url }}" alt="{{ product.title }}">
+                {% if img.is_main %}
+                    <span style="position:absolute;bottom:6px;right:6px;background:rgba(21,128,61,0.9);color:#fff;padding:2px 8px;border-radius:4px;font-size:0.7rem;">اصلی</span>
+                {% endif %}
+                <button class="mg-img-remove" title="حذف تصویر" onclick="if(confirm('مطمئن به حذف این تصویر هستید؟')){ fetch('{% url 'management:product_image_delete' img.pk %}',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}'}}).then(()=>location.reload()); }">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="mg-empty" style="padding:24px;">
+            <i class="fa-regular fa-image"></i>
+            <h3>هیچ تصاویری ثبت نشده است</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

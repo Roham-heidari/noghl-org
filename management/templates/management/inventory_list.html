@@ -1,0 +1,128 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}مدیریت انبار{% endblock title %}
+{% block page_title %}مدیریت انبار{% endblock page_title %}
+{% block breadcrumb_item %}انبار{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-filter-bar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 18px;
+        background: rgba(255,255,255,0.5);
+        padding: 16px 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.5);
+    }
+    .mg-filter-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #7a6f66;
+    }
+    .mg-select, .mg-input {
+        padding: 8px 14px;
+        border: 1px solid #d4c6b0;
+        border-radius: 10px;
+        background: #fff;
+        font-family: inherit;
+        font-size: 0.88rem;
+        color: #3d342e;
+    }
+    .mg-stock-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+    .mg-stock-ok { background: #dcfce7; color: #166534; }
+    .mg-stock-low { background: #fef3c7; color: #92400e; }
+    .mg-stock-out { background: #fee2e2; color: #991b1b; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>مدیریت انبار</h2>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-filter-bar">
+    <span class="mg-filter-label">فیلتر موجودی:</span>
+    <a href="{% url 'management:inventory_list' %}" class="mg-btn mg-btn-ghost mg-btn-sm {% if not stock_filter %}mg-btn-primary{% endif %}">همه</a>
+    <a href="?stock=low" class="mg-btn mg-btn-ghost mg-btn-sm {% if stock_filter == 'low' %}mg-btn-primary{% endif %}">کم موجودی (≤ ۵)</a>
+    <a href="?stock=out" class="mg-btn mg-btn-ghost mg-btn-sm {% if stock_filter == 'out' %}mg-btn-primary{% endif %}">ناموجود (۰)</a>
+    <a href="?stock=in" class="mg-btn mg-btn-ghost mg-btn-sm {% if stock_filter == 'in' %}mg-btn-primary{% endif %}">موجود (> ۵)</a>
+</div>
+
+<!-- Low Stock Alert -->
+{% if low_stock_items %}
+<div class="mg-card" style="border:1px solid #fecaca; background: rgba(254,226,226,0.3);">
+    <div class="mg-card-body">
+        <h4 style="margin:0 0 12px; color:#991b1b;"><i class="fa-solid fa-triangle-exclamation"></i> {{ low_stock_items|length }} محصول کم موجودی یا ناموجود</h4>
+        <p style="margin:0; color:#7a6f66; font-size:0.9rem;">لطفاً موجودی این محصولات را به‌روزرسانی کنید.</p>
+    </div>
+</div>
+{% endif %}
+
+<div class="mg-card">
+    <div class="mg-card-body" style="padding:0;">
+        {% if products %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>محصول</th>
+                    <th style="width:140px;">دسته‌بندی</th>
+                    <th style="width:120px;">موجودی فعلی</th>
+                    <th style="width:140px;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ product.title }}</strong></td>
+                    <td>{{ product.category.title }}</td>
+                    <td>
+                        <span class="mg-stock-badge {% if product.stock == 0 %}mg-stock-out{% elif product.stock <= 5 %}mg-stock-low{% else %}mg-stock-ok{% endif %}">
+                            {{ product.stock }}
+                        </span>
+                    </td>
+                    <td>
+                        <form method="post" action="{% url 'management:inventory_update_stock' product.pk %}" style="display:flex;gap:8px;align-items:center;">
+                            {% csrf_token %}
+                            <input type="number" name="stock" value="{{ product.stock }}" min="0" class="mg-input" style="width:90px;padding:6px 10px;font-size:0.8rem;">
+                            <button type="submit" class="mg-btn mg-btn-primary mg-btn-sm">ذخیره</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:36px 24px;">
+            <i class="fa-regular fa-box"></i>
+            <h3>هیچ محصولی در انبار نیست</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

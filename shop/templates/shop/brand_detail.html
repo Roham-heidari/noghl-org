@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ brand.name }} - نقل{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header">
+            <div class="brand-header">
+                <div class="brand-logo-big">
+                    {% if brand.logo %}
+                        <img src="{{ brand.logo.url }}" alt="{{ brand.name }}">
+                    {% else %}
+                        <i class="fa-solid fa-tag"></i>
+                    {% endif %}
+                </div>
+                <div>
+                    <h1 class="section-title">{{ brand.name }}</h1>
+                    <p>{{ brand.description|default:'برند معتبری در صنعت شکلات و نقل' }}</p>
+                </div>
+            </div>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به همه محصولات</a>
+        </div>
+
+        <div class="product-grid" id="productGrid">
+            {% for product in products %}
+            {% include 'shop/includes/product_card.html' with product=product %}
+            {% empty %}
+            <div class="empty-state reveal">
+                <i class="fa-regular fa-face-sad-tear"></i>
+                <h3>محصولی یافت نشد</h3>
+                <p>در این برند محصولی ثبت نشده است.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock content %}

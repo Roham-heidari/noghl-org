@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}درخواست مرجوعی محصول - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container" style="max-width:720px; margin:0 auto;">
+
+        <div class="section-header with-btn" style="margin-bottom:20px;">
+            <h1 class="section-title">درخواست مرجوعی محصول</h1>
+            <a href="{% url 'orders:order_detail' order_id=order.pk %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به سفارش</a>
+        </div>
+
+        <div class="return-form-card reveal" style="background:#fffbf6; border:2px solid #15803D; border-radius:16px; padding:24px 22px;">
+            <div class="order-summary" style="border-bottom:1px solid #e7dccf; padding-bottom:14px; margin-bottom:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong>سفارش {{ order.order_number }}</strong>
+                    <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+                </div>
+                <div style="margin-top:8px; color:#7a6f66; font-size:0.9rem;">
+                    تاریخ: {{ order.created_at|persian_date_long }} &nbsp;|&nbsp; مجموع: {{ order.total_amount|persian_number }} تومان
+                </div>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" action="{% url 'wallet:return_request_create' order_id=order.pk %}" id="returnForm">
+                {% csrf_token %}
+
+                <div class="form-section" style="margin-bottom:18px;">
+                    <label class="form-section-title">انتخاب محصول</label>
+                    <select name="order_item" class="modern-input" required>
+                        {% if items|length > 1 %}
+                        <option value="">انتخاب محصولی برای مرجوعی...</option>
+                        {% endif %}
+                        {% for item in items %}
+                        <option value="{{ item.pk }}" {% if items|length == 1 %}selected{% endif %}>
+                            {{ item.product_title }}{% if item.weight_variant %} ({{ item.weight_variant.weight_grams }}g){% endif %} — {{ item.line_total|persian_number }} تومان
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-section" style="margin-bottom:18px;">
+                    <label class="form-section-title">دلیل مرجوعی <span style="color:#b91c1c;">*</span></label>
+                    <select name="reason" class="modern-input" required>
+                        <option value="">انتخاب دلیل...</option>
+                        {% for code, label in reason_choices %}
+                        <option value="{{ code }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-section" style="margin-bottom:18px;">
+                    <label class="form-section-title">توضیحات بیشتر <span style="color:#b91c1c;">*</span></label>
+                    <textarea name="description" rows="4" class="modern-input" required placeholder="تفصیل بیشتری درباره دلیل مرجوعی بنویسید..."></textarea>
+                </div>
+
+                <div class="form-section" style="margin-bottom:18px;">
+                    <label class="form-section-title">آدرس دریافت محصول</label>
+                    <textarea name="pickup_address" rows="3" class="modern-input" required placeholder="آدرسی که کورییه باید به آنجا مراجعه کند"></textarea>
+                    <div style="margin-top:6px;">
+                        {% for a in addresses %}
+                        <button type="button" class="addr-chip" onclick="fillAddress('{{ a.recipient }}', '{{ a.phone }}', '{{ a.address }}')" style="font-size:0.8rem;">{{ a.title }} — {{ a.recipient }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-section" style="margin-bottom:18px;">
+                    <label class="form-section-title">تلفن تماس <span style="color:#b91c1c;">*</span></label>
+                    <input type="tel" name="pickup_phone" class="modern-input" required placeholder="۰۹۱۲۳۴۵۶۷۸۹">
+                </div>
+
+                <div class="form-section" style="margin-bottom:22px;">
+                    <label class="form-section-title">تصاویر محصول <span style="color:#b91c1c;">*</span> <span style="font-weight:400; font-size:0.85rem; color:#7a6f66;">(حداکثر ۵ تصویر، JPEG/PNG/WEBP، هر کدام حداکثر ۵ مگابایت)</span></label>
+                    <div class="image-upload-area" id="imageUploadArea" style="border:2px dashed #d4c6b0; border-radius:12px; padding:16px; text-align:center; background:#fbfaf7; cursor:pointer;">
+                        <input type="file" name="images" id="imagesInput" multiple accept="image/jpeg,image/png,image/webp" style="display:none;">
+                        <div style="font-size:0.95rem; color:#5c544f; margin-bottom:8px;"><i class="fa-solid fa-cloud-arrow-up"></i> کلیک کنید یا تصاویر را اینجا بگذارید</div>
+                        <div style="font-size:0.85rem; color:#7a6f66;">پیش‌نمایش تصاویر انتخاب‌شده:</div>
+                        <div id="imagePreviews" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
+                    </div>
+                    <div id="imageError" style="color:#b91c1c; font-size:0.85rem; margin-top:6px; display:none;"></div>
+                </div>
+
+                <div class="form-actions" style="display:flex; gap:10px; justify-content:flex-end; margin-top:10px;">
+                    <a href="{% url 'orders:order_detail' order_id=order.pk %}" class="btn btn-sm btn-outline">لغو</a>
+                    <button type="submit" class="btn btn-primary btn-large">ثبت درخواست مرجوعی</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</section>
+
+{% block extra_css %}
+<style>
+.form-section-title{ display:block; font-weight:700; color:#5c544f; margin-bottom:6px; font-size:0.92rem; }
+.modern-input{ width:100%; padding:10px 12px; border:1px solid #d4c6b0; border-radius:10px; background:#fff; font:inherit; font-size:0.95rem; box-sizing:border-box; }
+.modern-input:focus{ outline:none; border-color:#15803D; }
+.addr-chip{ display:inline-block; background:#eef6ee; color:#15803D; border:1px solid rgba(21,128,61,0.3); padding:4px 10px; border-radius:20px; margin:3px 4px 3px 0; cursor:pointer; font-size:0.8rem; }
+.addr-chip:hover{ background:#dcf4de; }
+.image-upload-area input[type="file"]{ display:none; }
+.image-preview-item{ position:relative; width:88px; height:88px; border-radius:10px; overflow:hidden; border:1px solid #d4c6b0; background:#fff; }
+.image-preview-item img{ width:100%; height:100%; object-fit:cover; }
+.image-remove{ position:absolute; top:2px; right:2px; background:#b91c1c; color:#fff; border-radius:50%; width:20px; height:20px; font-size:11px; display:flex; align-items:center; justify-content:center; cursor:pointer; line-height:1; }
+
+/* Dark mode overrides for return form */
+html.dark-mode .return-form-card{ background:#1f2937 !important; border-color:#4ade80 !important; }
+html.dark-mode .order-summary{ border-bottom-color:#374151 !important; }
+html.dark-mode .order-summary strong{ color:#f3f4f6 !important; }
+html.dark-mode .status-badge{ color:#f3f4f6 !important; }
+html.dark-mode .modern-input{ background:#111827 !important; border-color:#374151 !important; color:#f3f4f6 !important; }
+html.dark-mode .modern-input::placeholder{ color:#9ca3af !important; }
+html.dark-mode .addr-chip{ background:#14532d !important; border-color:#4ade80 !important; color:#86efac !important; }
+html.dark-mode .addr-chip:hover{ background:#166534 !important; }
+html.dark-mode .image-upload-area{ background:#111827 !important; border-color:#374151 !important; color:#f3f4f6 !important; }
+html.dark-mode .image-upload-area i{ color:#4ade80 !important; }
+html.dark-mode .image-preview-item{ background:#111827 !important; border-color:#374151 !important; }
+html.dark-mode .form-section-title{ color:#f3f4f6 !important; }
+html.dark-mode .form-actions a.btn-outline{ border-color:#374151 !important; color:#f3f4f6 !important; }
+html.dark-mode .return-form-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .order-summary{ border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .order-summary strong{ color:var(--td-text)!important; }
+html.dark-mode .image-upload-area{ background:var(--td-input-bg)!important; border-color:var(--td-input-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .image-upload-area i{ color:var(--td-primary)!important; }
+html.dark-mode .image-upload-area > div:first-child{ color:var(--td-text-body)!important; }
+html.dark-mode .image-preview-item{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; }
+html.dark-mode .form-section-title{ color:var(--td-text-body)!important; }
+html.dark-mode .modern-input::placeholder{ color:var(--td-text-muted)!important; }
+</style>
+{% endblock extra_css %}
+
+{% block extra_js %}
+<script>
+const imagesInput = document.getElementById('imagesInput');
+const previewContainer = document.getElementById('imagePreviews');
+const errorBox = document.getElementById('imageError');
+let selectedFiles = [];
+
+imagesInput.addEventListener('change', function(e){
+    handleFiles(Array.from(e.target.files));
+});
+
+function handleFiles(files){
+    const MAX = 5;
+    const MAX_SIZE = 5 * 1024 * 1024;
+    const validTypes = ['image/jpeg','image/png','image/webp'];
+    let err = '';
+    const combined = selectedFiles.concat(files);
+    if(combined.length > MAX){ err = 'حداکثر ' + MAX + ' تصویر مجاز است.'; }
+    for(const f of combined){
+        if(!validTypes.includes(f.type)){ err = 'فقط فرمت JPEG/PNG/WEBP مجاز است.'; break; }
+        if(f.size > MAX_SIZE){ err = 'حجم هر تصویر باید کمتر از ۵ مگابایت باشد.'; break; }
+    }
+    if(err){
+        errorBox.textContent = err;
+        errorBox.style.display = 'block';
+        imagesInput.value = '';
+        return;
+    }
+    errorBox.style.display = 'none';
+    selectedFiles = combined;
+    renderPreviews();
+}
+
+function renderPreviews(){
+    previewContainer.innerHTML = '';
+    selectedFiles.forEach((f, idx)=>{
+        const url = URL.createObjectURL(f);
+        const item = document.createElement('div');
+        item.className = 'image-preview-item';
+        item.innerHTML = `<img src="${url}" alt="preview"><div class="image-remove" onclick="removeImage(${idx})">&times;</div>`;
+        previewContainer.appendChild(item);
+    });
+}
+
+function removeImage(idx){
+    selectedFiles.splice(idx,1);
+    renderPreviews();
+}
+
+function fillAddress(recipient, phone, address){
+    document.querySelector('textarea[name="pickup_address"]').value = address;
+    document.querySelector('input[name="pickup_phone"]').value = phone;
+    document.querySelector('input[name="pickup_phone"]').focus();
+}
+
+// Enable image upload area click to trigger hidden file input
+const uploadArea = document.getElementById('imageUploadArea');
+const fileInput = document.getElementById('imagesInput');
+if (uploadArea && fileInput) {
+    uploadArea.addEventListener('click', function () {
+        fileInput.click();
+    });
+}
+</script>
+{% endblock extra_js %}
+{% endblock content %}

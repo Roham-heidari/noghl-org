@@ -1,0 +1,186 @@
+{% load static %}
+{% load persian %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}پنل مدیریت تاتلی دانه{% endblock title %}</title>
+    <meta name="description" content="پنل مدیریت تاتلی دانه - فروشگاه اینترنتی نقل، حلوا، باسلوق و عرقیات گیاهی">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="{% static 'management/css/management.css' %}">
+    {% block extra_css %}{% endblock extra_css %}
+</head>
+<body {% block body_attrs %}{% endblock body_attrs %}>
+
+    {% include 'includes/messages.html' %}
+
+    <!-- Management Shell -->
+    <div class="mg-shell">
+        <!-- Sidebar -->
+        <aside class="mg-sidebar">
+            <div class="mg-brand">
+                <i class="fa-solid fa-candy-cane"></i>
+                <span>تاتلی دانه</span>
+            </div>
+            <nav class="mg-nav">
+                <ul>
+                    <li>
+                        <a href="{% url 'management:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-gauge"></i> داشبورد
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:product_list' %}" class="{% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_add' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_images' or request.resolver_match.url_name == 'product_image_delete' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-box"></i> محصولات
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:product_review_list' %}" class="{% if request.resolver_match.url_name == 'product_review_list' or request.resolver_match.url_name == 'product_review_update' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-star"></i> نظرات محصول
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:inventory_list' %}" class="{% if request.resolver_match.url_name == 'inventory_list' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-warehouse"></i> انبار
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:order_list' %}" class="{% if request.resolver_match.url_name == 'order_list' or request.resolver_match.url_name == 'order_detail' or request.resolver_match.url_name == 'order_status_update' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-cart-shopping"></i> سفارشات
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:return_cancellation_dashboard' %}" class="{% if request.resolver_match.url_name == 'return_cancellation_dashboard' or request.resolver_match.url_name == 'return_request_detail' or request.resolver_match.url_name == 'returned_products' or request.resolver_match.url_name == 'refund_policy' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-undo"></i> مرجوعی و لغو
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:customer_list' %}" class="{% if request.resolver_match.url_name == 'customer_list' or request.resolver_match.url_name == 'customer_detail' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-users"></i> مشتریان
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:contact_message_list' %}" class="{% if request.resolver_match.url_name == 'contact_message_list' or request.resolver_match.url_name == 'contact_message_read' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-envelope"></i> پیام‌ها
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:analytics' %}" class="{% if request.resolver_match.url_name == 'analytics' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-chart-line"></i>آنالیتیک
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:notification_list' %}" class="{% if request.resolver_match.url_name == 'notification_list' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-bell"></i> اعلانات
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:settings' %}" class="{% if request.resolver_match.url_name == 'settings' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-gear"></i> تنظیمات
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'management:audit_logs' %}" class="{% if request.resolver_match.url_name == 'audit_logs' %}mg-active{% endif %}">
+                            <i class="fa-solid fa-file-contract"></i> لاگ‌های امنیتی
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="mg-sidebar-footer">
+                <a href="{% url 'management:logout' %}" class="mg-logout-btn">
+                    <i class="fa-solid fa-right-from-bracket"></i> خروج از پنل
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="mg-main">
+            <!-- Top Bar -->
+            <header class="mg-topbar">
+                <div class="mg-topbar-left">
+                    <button class="mg-sidebar-toggle" id="mgSidebarToggle">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h1 class="mg-page-title">{% block page_title %}پنل مدیریت{% endblock page_title %}</h1>
+                </div>
+                <div class="mg-topbar-right">
+                    <div class="mg-notification-badge position-relative">
+                        <a href="{% url 'management:notification_list' %}" class="mg-icon-btn">
+                            <i class="fa-regular fa-bell"></i>
+                            {% if unread_notifications > 0 %}
+                                <span class="mg-badge">{{ unread_notifications }}</span>
+                            {% endif %}
+                        </a>
+                    </div>
+                    <button id="themeToggle" class="mg-icon-btn" title="تغییر تم (تاریک / روشن)" aria-label="تغییر تم">
+                        <i class="fa-regular fa-moon"></i>
+                    </button>
+                    <div class="mg-user-dropdown">
+                        <button class="mg-user-btn" id="mgUserBtn">
+                            <span class="mg-user-avatar">{{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}</span>
+                            <span class="mg-user-name">{{ user.get_full_name }}</span>
+                            <i class="fa-solid fa-chevron-down mg-user-arrow"></i>
+                        </button>
+                        <div class="mg-user-menu" id="mgUserMenu">
+                            <a href="{% url 'account:profile' %}" class="mg-menu-item"><i class="fa-regular fa-user"></i> پروفایل کاربری</a>
+                            <a href="{% url 'management:logout' %}" class="mg-menu-item mg-menu-item-danger"><i class="fa-solid fa-right-from-bracket"></i> خروج از پنل</a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Breadcrumb -->
+            <nav class="mg-breadcrumb">
+                <ol class="mg-breadcrumb-list">
+                    <li><a href="{% url 'management:dashboard' %}">خانه</a></li>
+                    <li>{% block breadcrumb_item %}{% endblock breadcrumb_item %}</li>
+                </ol>
+            </nav>
+
+            <!-- Content -->
+            <div class="mg-content">
+                {% block content %}{% endblock content %}
+            </div>
+
+            <div class="mg-footer">
+                <p>&copy; ۱۴۰۵ تاتلی دانه - پنل مدیریت. کلیه حقوق محفوظ است.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'management/js/management.js' %}"></script>
+    {% block extra_js %}{% endblock extra_js %}
+
+    <!-- Theme toggle (dark / light mode) — persists across pages via localStorage -->
+    <script>
+        (function () {
+            const html = document.documentElement;
+            const key = 'td-theme';
+            const saved = localStorage.getItem(key);
+            const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = saved === 'dark' || (saved === null && systemDark);
+            if (isDark) html.classList.add('dark-mode');
+            const btn = document.getElementById('themeToggle');
+            if (btn) {
+                const updateIcon = function () {
+                    btn.innerHTML = html.classList.contains('dark-mode')
+                        ? '<i class="fa-solid fa-sun"></i>'
+                        : '<i class="fa-regular fa-moon"></i>';
+                };
+                btn.addEventListener('click', function () {
+                    html.classList.toggle('dark-mode');
+                    const dark = html.classList.contains('dark-mode');
+                    localStorage.setItem(key, dark ? 'dark' : 'light');
+                    updateIcon();
+                });
+                updateIcon();
+            }
+        })();
+    </script>
+</body>
+</html>

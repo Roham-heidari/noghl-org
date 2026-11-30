@@ -1,0 +1,352 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}مرجوعی #{{ rr.pk }}{% endblock title %}
+{% block page_title %}جزئیات درخواست مرجوعی{% endblock page_title %}
+{% block breadcrumb_item %}
+    <a href="{% url 'management:return_cancellation_dashboard' %}?tab=new_returns">مرجوعی و لغو</a>
+    <li>مرجوعی #{{ rr.pk }}</li>
+{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+.return-status-form{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+.return-lightbox{ position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,0.85); display:none; align-items:center; justify-content:center; padding:20px; direction:ltr; }
+.return-lightbox.open{ display:flex; }
+.return-lightbox img{ max-width:90vw; max-height:85vh; border-radius:8px; box-shadow:0 0 30px rgba(0,0,0,0.5); }
+.return-lightbox-close{ position:absolute; top:30px; left:30px; color:#fff; font-size:2rem; background:rgba(0,0,0,0.5); width:45px; height:45px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2010; }
+.return-lightbox-close:hover{ background:rgba(0,0,0,0.8); }
+.zoom-img{ cursor:zoom-in; border-radius:6px; transition:transform 0.2s; }
+.zoom-img:hover{ transform:scale(1.03); }
+.mg-decision-textarea{ width:100%; min-height:100px; resize:vertical; }
+.decision-hint{ font-size:0.78rem; color:#7a6f66; margin-top:4px; }
+html.dark-mode .mg-page-header h2{ color:var(--td-text)!important; }
+html.dark-mode .mg-page-header > div > p{ color:var(--td-text-muted)!important; }
+html.dark-mode .mg-badge-pill{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-badge-pill[style*="background:#e7f7ee"]{ background:var(--td-bg-soft)!important; color:var(--td-text)!important; border-color:var(--td-border-light)!important; }
+html.dark-mode .mg-badge-pill[style*="background:#fdecea"]{ background:#450a0a!important; color:#fca5a5!important; border-color:var(--td-border-light)!important; }
+html.dark-mode .mg-badge-pill[style*="background:#fdf3e3"]{ background:#452a0a!important; color:#fcd34d!important; border-color:var(--td-border-light)!important; }
+html.dark-mode .mg-badge-pill[style*="background:#f3f4f6"]{ background:var(--td-input-bg)!important; color:var(--td-text-muted)!important; border-color:var(--td-border-light)!important; }
+html.dark-mode .mg-badge-pill[style*="background:#fff7e6"]{ background:#452a0a!important; color:#fcd34d!important; border-color:var(--td-border-light)!important; }
+html.dark-mode .mg-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .mg-card-header h3{ color:var(--td-text)!important; }
+html.dark-mode .mg-info-item{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-info-label{ color:var(--td-text-muted)!important; }
+html.dark-mode .mg-info-value{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-info-value strong{ color:var(--td-text)!important; }
+html.dark-mode textarea{ background:var(--td-input-bg)!important; border-color:var(--td-input-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .decision-hint{ color:var(--td-text-muted)!important; }
+html.dark-mode .return-lightbox{ background:rgba(0,0,0,0.85)!important; }
+html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255,255,255,0.15)!important; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>درخواست مرجوعی #{{ rr.pk }}</h2>
+        <p style="color:#7a6f66; font-size:0.9rem; margin-top:4px;">
+            سفارش <strong>{{ rr.order.order_number }}</strong> · مشتری: {{ rr.customer.get_full_name }}
+        </p>
+    </div>
+    <a href="{% url 'management:return_cancellation_dashboard' %}?tab={{ rr.status }}" class="mg-btn mg-btn-ghost"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست</a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Status Badge + Quick Status Change (like orders page) -->
+<div style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+    <span class="mg-badge-pill" style="font-size:0.9rem; padding:6px 14px; {% if rr.status == 'approved' %}background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;{% elif rr.status == 'rejected' %}background:#fdecea;color:#dc2626;border:1px solid #fecaca;{% elif rr.status == 'refunded' %}background:#e7f7ee;color:#0ea5e9;border:1px solid #bae6fd;{% elif rr.status == 'pending_review' %}background:#fdf3e3;color:#b45309;border:1px solid #f3d7b1;{% else %}background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;{% endif %}">
+        وضعیت فعلی: {{ rr.get_status_display }}
+    </span>
+    {% if rr.refund_amount %}
+    <span class="mg-badge-pill" style="background:#fff7e6;color:#b45309;border:1px solid #f3d7b1;">مبلغ استرداد: {{ rr.refund_amount|intcomma }} تومان</span>
+    {% endif %}
+</div>
+
+<!-- Change Status (like orders page) -->
+{% if rr.status != 'refunded' and rr.status != 'rejected' %}
+<div class="mg-card" style="margin-bottom:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-pen"></i> تغییر وضعیت درخواست مرجوعی</h3></div>
+    <div class="mg-card-body">
+        <form method="post" action="{% url 'management:return_status_update' rr.pk %}" class="return-status-form">
+            {% csrf_token %}
+            <label style="font-weight:600;color:#3d342e; margin-bottom:0;">وضعیت جدید:</label>
+            <select name="status" class="mg-select" style="padding:8px 12px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit; font-size:0.9rem; min-width:180px;">
+                {% for code, label in rr.STATUS_CHOICES %}
+                <option value="{{ code }}" {% if rr.status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="note" placeholder="یادداشت (اختیاری)" class="mg-input" style="padding:8px 12px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit; font-size:0.9rem; min-width:200px;">
+            <button type="submit" class="mg-btn mg-btn-primary">ذخیره تغییر وضعیت</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Request Info -->
+<div class="mg-card">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-file-circle-info"></i> اطلاعات درخواست</h3></div>
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:16px;">
+        <div class="mg-info-item">
+            <div class="mg-info-label">سفارش</div>
+            <div class="mg-info-value"><strong>{{ rr.order.order_number }}</strong></div>
+        </div>
+        <div class="mg-info-item">
+            <div class="mg-info-label">مشتری</div>
+            <div class="mg-info-value">{{ rr.customer.get_full_name }}<br><span style="font-size:0.82rem;color:#7a6f66;">{{ rr.customer.email }}</span></div>
+        </div>
+        <div class="mg-info-item">
+            <div class="mg-info-label">محصول / مورد سفارش</div>
+            <div class="mg-info-value">{{ rr.order_item.product_title }} × {{ rr.order_item.quantity }}</div>
+        </div>
+        <div class="mg-info-item">
+            <div class="mg-info-label">دلیل مرجوعی</div>
+            <div class="mg-info-value">{{ rr.reason_label }}</div>
+        </div>
+        <div class="mg-info-item">
+            <div class="mg-info-label">آدرس دریافت</div>
+            <div class="mg-info-value" style="font-size:0.88rem;">{{ rr.pickup_address }}</div>
+        </div>
+        <div class="mg-info-item">
+            <div class="mg-info-label">تلفن تماس</div>
+            <div class="mg-info-value">{{ rr.pickup_phone }}</div>
+        </div>
+        <div class="mg-info-item">
+            <div class="mg-info-label">توضیحات مشتری</div>
+            <div class="mg-info-value" style="font-size:0.88rem; color:#3d342e; white-space:pre-wrap;">{{ rr.description }}</div>
+        </div>
+        <div class="mg-info-item">
+            <div class="mg-info-label">تاریخ درخواست</div>
+            <div class="mg-info-value">{{ rr.created_at|date:"Y/m/d H:i" }}</div>
+        </div>
+        {% if rr.reviewed_by %}
+        <div class="mg-info-item">
+            <div class="mg-info-label">بررسی شده توسط</div>
+            <div class="mg-info-value">{{ rr.reviewed_by.get_full_name }}</div>
+        </div>
+        {% endif %}
+        {% if rr.reviewed_at %}
+        <div class="mg-info-item">
+            <div class="mg-info-label">تاریخ بررسی</div>
+            <div class="mg-info-value">{{ rr.reviewed_at|date:"Y/m/d H:i" }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Messages / Notes -->
+<div class="mg-card" style="margin-top:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-comments"></i> پیام‌ها و یادداشت‌ها</h3></div>
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:16px;">
+        {% if rr.customer_message %}
+        <div class="mg-info-item">
+            <div class="mg-info-label" style="color:#15803D;">پیام مدیر به مشتری</div>
+            <div class="mg-info-value" style="color:#15803D; font-size:0.9rem; white-space:pre-wrap;">{{ rr.customer_message }}</div>
+        </div>
+        {% endif %}
+        {% if rr.admin_note %}
+        <div class="mg-info-item">
+            <div class="mg-info-label">یادداشت داخلی مدیر</div>
+            <div class="mg-info-value" style="font-size:0.9rem; white-space:pre-wrap;">{{ rr.admin_note }}</div>
+        </div>
+        {% endif %}
+        {% if rr.rejection_reason %}
+        <div class="mg-info-item">
+            <div class="mg-info-label" style="color:#dc2626;">دلیل رد</div>
+            <div class="mg-info-value" style="color:#dc2626; font-size:0.9rem; white-space:pre-wrap;">{{ rr.rejection_reason }}</div>
+        </div>
+        {% endif %}
+        {% if not rr.customer_message and not rr.admin_note and not rr.rejection_reason %}
+        <div style="grid-column:1/-1; color:#7a6f66; font-size:0.9rem;">یادداشته‌ای ثبت نشده است.</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Manager Decision -->
+{% if rr.status != 'refunded' %}
+<div class="mg-card" style="margin-top:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-gavel"></i> تصمیم مدیر (تایید / رد)</h3></div>
+    <div class="mg-card-body">
+        <form method="post" action="{% url 'management:return_request_decision' rr.pk %}">
+            {% csrf_token %}
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;">
+                <button name="action" value="approve" class="mg-btn mg-btn-sm" style="background:#15803D;color:#fff;">تایید درخواست</button>
+                <button name="action" value="reject" class="mg-btn mg-btn-sm" style="background:#dc2626;color:#fff;">رد درخواست</button>
+            </div>
+            <div class="mg-form-row" style="display:flex; gap:12px; flex-wrap:wrap;">
+                <div class="mg-form-group" style="flex:1 1 300px; margin-bottom:0;">
+                    <label>یادداشت داخلی</label>
+                    <textarea name="note" rows="4" class="mg-input mg-decision-textarea" placeholder="یادداشت در مورد تصمیم..." ></textarea>
+                    <div class="decision-hint">فقط مدیران می‌بینند</div>
+                </div>
+                <div class="mg-form-group" style="flex:1 1 300px; margin-bottom:0;">
+                    <label>پیام به مشتری (قابل نمایش)</label>
+                    <textarea name="customer_message" rows="4" class="mg-input mg-decision-textarea" placeholder="پیامی که مشتری در صفحه ردیابی مرجوعی خود می‌بیند..." ></textarea>
+                    <div class="decision-hint">مشتری این پیام را می‌بیند</div>
+                </div>
+            </div>
+            <button type="submit" class="mg-btn mg-btn-primary" style="margin-top:10px;">ثبت تصمیم</button>
+            <a href="{% url 'management:return_request_detail' rr.pk %}" class="mg-btn mg-btn-ghost" style="margin-top:10px; margin-left:8px;">لغو</a>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Pickup -->
+{% if pickup %}
+<div class="mg-card" style="margin-top:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-truck"></i> زمان‌بندی دریافت (کورییه)</h3></div>
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:16px;">
+        <div class="mg-info-item"><div class="mg-info-label">نام کورییه</div><div class="mg-info-value">{{ pickup.courier_name|default:'—' }}</div></div>
+        <div class="mg-info-item"><div class="mg-info-label">تلفن کورییه</div><div class="mg-info-value">{{ pickup.courier_phone|default:'—' }}</div></div>
+        <div class="mg-info-item"><div class="mg-info-label">تاریخ دریافت</div><div class="mg-info-value">{{ pickup.pickup_date|date:"Y/m/d"|default:'—' }}</div></div>
+        <div class="mg-info-item"><div class="mg-info-label">ساعت</div><div class="mg-info-value">{{ pickup.pickup_time|default:'—' }}</div></div>
+        <div class="mg-info-item"><div class="mg-info-label">آدرس</div><div class="mg-info-value" style="font-size:0.88rem;">{{ pickup.address|default:'—' }}</div></div>
+        <div class="mg-info-item"><div class="mg-info-label">وضعیت دریافت</div><div class="mg-info-value">{{ pickup.get_status_display }}</div></div>
+        {% if pickup.failed_reason %}
+        <div class="mg-info-item"><div class="mg-info-label" style="color:#dc2626;">دلیل شکست</div><div class="mg-info-value" style="color:#dc2626;">{{ pickup.failed_reason }}</div></div>
+        {% endif %}
+        {% if pickup.instructions %}
+        <div class="mg-info-item"><div class="mg-info-label">دستورالعمل‌ها</div><div class="mg-info-value">{{ pickup.instructions }}</div></div>
+        {% endif %}
+    </div>
+    <div class="mg-card-body" style="padding-top:0;">
+        <form method="post" action="{% url 'management:pickup_schedule' rr.pk %}" style="margin-top:12px;">
+            {% csrf_token %}
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+                <input type="text" name="courier_name" value="{{ pickup.courier_name|default:'' }}" placeholder="نام کورییه" class="mg-input" style="flex:1 1 180px; padding:7px 10px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <input type="text" name="courier_phone" value="{{ pickup.courier_phone|default:'' }}" placeholder="تلفن" class="mg-input" style="flex:1 1 140px; padding:7px 10px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <input type="date" name="pickup_date" value="{{ pickup.pickup_date|date:'Y-m-d'|default:'' }}" class="mg-input" style="flex:1 1 150px; padding:7px 10px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <input type="text" name="pickup_time" value="{{ pickup.pickup_time|default:'' }}" placeholder="ساعت" class="mg-input" style="flex:1 1 120px; padding:7px 10px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <input type="text" name="address" value="{{ pickup.address|default:'' }}" placeholder="آدرس" class="mg-input" style="flex:1 1 220px; padding:7px 10px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <input type="text" name="phone" value="{{ pickup.phone|default:'' }}" placeholder="تلفن تماس" class="mg-input" style="flex:1 1 140px; padding:7px 10px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <input type="text" name="instructions" value="{{ pickup.instructions|default:'' }}" placeholder="دستورالعمل" class="mg-input" style="flex:1 1 200px; padding:7px 10px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <button type="submit" class="mg-btn mg-btn-primary" style="white-space:nowrap;">ذخیره برنامه‌ریزی</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Inspection -->
+{% if inspection %}
+<div class="mg-card" style="margin-top:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-magnifying-glass"></i> بازبینی نهایی انبار</h3></div>
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:16px;">
+        <div class="mg-info-item"><div class="mg-info-label">نتیجه</div><div class="mg-info-value" style="font-weight:700; {% if inspection.result == 'approved' %}color:#15803D;{% else %}color:#dc2626;{% endif %}">{{ inspection.get_result_display }}</div></div>
+        <div class="mg-info-item"><div class="mg-info-label">بازرسی‌کننده</div><div class="mg-info-value">{{ inspection.inspector.get_full_name|default:'—' }}</div></div>
+        <div class="mg-info-item"><div class="mg-info-label">تاریخ بازبینی</div><div class="mg-info-value">{{ inspection.inspection_date|date:"Y/m/d H:i" }}</div></div>
+        <div class="mg-info-item" style="grid-column:1/-1;"><div class="mg-info-label">یادداشت بازبینی</div><div class="mg-info-value">{{ inspection.notes }}</div></div>
+    </div>
+</div>
+{% elif rr.status == 'received' or rr.status == 'under_inspection' %}
+<div class="mg-card" style="margin-top:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-magnifying-glass"></i> ثبت بازبینی نهایی</h3></div>
+    <div class="mg-card-body">
+        <form method="post" action="{% url 'management:return_inspection' rr.pk %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px;">
+                <select name="result" class="mg-select" style="flex:1 1 200px; padding:8px 12px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                    <option value="approved">تایید شده (قابل استرداد)</option>
+                    <option value="rejected">رد شده</option>
+                </select>
+                <input type="text" name="notes" placeholder="یادداشت بازبینی..." class="mg-input" style="flex:1 1 300px; padding:8px 12px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit;">
+                <input type="file" name="inspection_images" multiple accept="image/*" style="flex:1 1 260px; padding:6px 8px; border:1px solid #d4c6b0; border-radius:8px; font-family:inherit; background:#fff;">
+                <button type="submit" class="mg-btn mg-btn-primary">ثبت بازبینی</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Images (with zoom/lightbox) -->
+{% if images %}
+<div class="mg-card" style="margin-top:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-images"></i> تصاویر مشتری</h3></div>
+    <div class="mg-card-body" style="display:flex; gap:10px; flex-wrap:wrap;">
+        {% for img in images %}
+        <div style="width:150px; height:150px; border:1px solid #e7dccf; border-radius:10px; overflow:hidden; position:relative;">
+            <img src="{{ img.image.url }}" class="zoom-img" data-src="{{ img.image.url }}" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Lightbox / Zoom Modal -->
+<div class="return-lightbox" id="returnLightbox">
+    <button class="return-lightbox-close" onclick="closeReturnLightbox()">&times;</button>
+    <img id="returnLightboxImg" src="" alt="">
+</div>
+
+<!-- Status History -->
+{% if history %}
+<div class="mg-card" style="margin-top:16px;">
+    <div class="mg-card-header"><h3><i class="fa-solid fa-clock-rotate-left"></i> سابقه تغییر وضعیت</h3></div>
+    <div class="mg-card-body">
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th>وضعیت قبلی</th>
+                    <th>وضعیت جدید</th>
+                    <th style="width:160px;">تغییرات توسط</th>
+                    <th style="width:200px;">تاریخ</th>
+                    <th style="width:260px;">یادداشت</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in history %}
+                <tr>
+                    <td style="color:#7a6f66;">{{ h.from_status|default:'—' }}</td>
+                    <td><strong>{{ h.to_status }}</strong></td>
+                    <td>{{ h.changed_by.get_full_name|default:'—' }}</td>
+                    <td>{{ h.created_at|date:"Y/m/d H:i" }}</td>
+                    <td style="color:#3d342e; font-size:0.88rem;">{{ h.note|default:'—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+(function(){
+    const lightbox = document.getElementById('returnLightbox');
+    const lightboxImg = document.getElementById('returnLightboxImg');
+    if(!lightbox || !lightboxImg) return;
+
+    document.querySelectorAll('.zoom-img').forEach(function(img){
+        img.addEventListener('click', function(){
+            lightboxImg.src = this.getAttribute('data-src') || this.src;
+            lightbox.classList.add('open');
+        });
+    });
+
+    window.closeReturnLightbox = function(){
+        lightbox.classList.remove('open');
+        lightboxImg.src = '';
+    };
+
+    lightbox.addEventListener('click', function(e){
+        if(e.target === lightbox) closeReturnLightbox();
+    });
+
+    document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape' && lightbox.classList.contains('open')) closeReturnLightbox();
+    });
+})();
+</script>
+{% endblock extra_js %}
+{% endblock content %}

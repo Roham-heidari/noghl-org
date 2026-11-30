@@ -1,0 +1,95 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}تنظیمات مدیریت{% endblock title %}
+{% block page_title %}تنظیمات مدیریت{% endblock page_title %}
+{% block breadcrumb_item %}تنظیمات{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-setting-group {
+        background: rgba(255,255,255,0.5);
+        border: 1px solid rgba(255,255,255,0.5);
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+    .mg-setting-group h3 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #2d221d;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .mg-setting-group h3 i { color: #15803D; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>تنظیمات مدیریت</h2>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-card">
+    <div class="mg-card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="mg-setting-group">
+                <h3><i class="fa-solid fa-store"></i> تنظیمات فروشگاه</h3>
+                <div class="mg-form-row">
+                    <div class="mg-form-group">
+                        <label>عنوان فروشگاه</label>
+                        <input type="text" name="site_title" value="{{ settings.site_title }}">
+                    </div>
+                    <div class="mg-form-group">
+                        <label>ایمیل پشتیبانی</label>
+                        <input type="email" name="site_email" value="{{ settings.site_email }}">
+                    </div>
+                    <div class="mg-form-group">
+                        <label>تلفن پشتیبانی</label>
+                        <input type="text" name="site_phone" value="{{ settings.site_phone }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mg-setting-group">
+                <h3><i class="fa-solid fa-box-low"></i> تنظیمات انبار</h3>
+                <div class="mg-form-row">
+                    <div class="mg-form-group">
+                        <label>آستانه کم موجودی (تعداد)</label>
+                        <input type="number" name="low_stock_threshold" value="{{ settings.low_stock_threshold }}" min="1">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="mg-btn mg-btn-primary"><i class="fa-solid fa-save"></i> ذخیره تنظیمات</button>
+        </form>
+    </div>
+</div>
+
+<div class="mg-card">
+    <div class="mg-card-body">
+        <h3 style="margin-bottom:16px;"><i class="fa-solid fa-shield-halved"></i> امنیت</h3>
+        <div class="mg-form-group" style="margin-bottom:0;">
+            <label style="display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" name="low_stock_alerts" {% if settings.low_stock_alerts %}checked{% endif %}> فعال‌سازی هشدارهای کم موجودی
+            </label>
+            <p style="color:#7a6f66; font-size:0.85rem; margin-top:6px;">آگهی اولیه هنگام رسیدن موجودی محصولات به آستانه تعریف شده.</p>
+        </div>
+    </div>
+</div>
+{% endblock content %}

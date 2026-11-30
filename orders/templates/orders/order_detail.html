@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}جزئیات سفارش  - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <a href="{% url 'orders:order_list' %}" class="btn btn-sm btn-outline mb-20 d-inline-block" style="margin-bottom:20px; display:inline-block;"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست سفارشات</a>
+
+        <div class="order-detail-grid reveal">
+            <!-- Order header -->
+            <div class="order-header-wrap">
+                <div class="order-meta">
+                    <h1>سفارش <span class="order-number">{{ order.order_number }}</span></h1>
+                    <div class="order-date">{{ order.created_at|persian_date_long }}</div>
+                </div>
+                <div class="order-badges">
+                    <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+                    <span class="status-badge status-{{ order.payment_status }}">{{ order.get_payment_status_display }}</span>
+                    {% if order.tracking_code %}
+                    <span class="badge tracking">کد پیگیری: {{ order.tracking_code }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Order actions: cancel / return / pay from wallet -->
+                <div class="order-actions" style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                    {% if order.payment_status != 'success' and order.status != 'cancelled' %}
+                    <a href="{% url 'wallet:wallet_payment' order_id=order.pk %}" class="btn btn-sm btn-outline btn-wallet-pay" style="background:#dbeafe; border-color:#2563eb; color:#1e40af;" onclick="return confirm('آیا از پرداخت این سفارش از طریق وتال مطمئن هستید؟');">
+                        <i class="fa-solid fa-wallet"></i> پرداخت از والت
+                    </a>
+                    {% endif %}
+                    {% if order.status == 'preparing' or order.status == 'shipped' %}
+                        {% if order.payment_status == 'success' %}
+                    <a href="{% url 'wallet:order_cancel' order_id=order.pk %}" class="btn btn-sm btn-outline btn-order-cancel" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
+                        <i class="fa-solid fa-ban"></i> لغو سفارش و استرداد
+                    </a>
+                        {% endif %}
+                    {% elif order.status == 'delivered' %}
+                    <a href="{% url 'wallet:return_request_create' order_id=order.pk %}" class="btn btn-sm btn-outline btn-order-return" style="background:#dbeafe; border-color:#2563eb; color:#1e40af;">
+                        <i class="fa-solid fa-undo"></i> درخواست مرجوعی محصول
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Order items -->
+            <div class="order-items-card">
+                <h3>محصولات سفارش</h3>
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th style="width:35%;">محصول</th>
+                            <th style="width:20%; text-align:center;">قیمت واحد</th>
+                            <th style="width:15%; text-align:center;">تعداد</th>
+                            <th style="width:20%; text-align:center;">جمع</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items.all %}
+                        <tr>
+                            <td>{{ item.product_title }}{% if item.weight_variant %} <span style="font-size:0.8rem;color:#7a6f6d;">(وزن {{ item.weight_variant.weight_grams|persian_number }} گرم)</span>{% endif %}</td>
+                            <td style="text-align:center;">{{ item.unit_price|persian_number }} تومان</td>
+                            <td style="text-align:center;">{{ item.quantity|persian_number }}</td>
+                            <td style="text-align:center; font-weight:700;">{{ item.line_total|persian_number }} تومان</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Product Reviews (only for delivered orders) -->
+            {% if order.status == 'delivered' %}
+            <div class="order-review-card reveal" style="margin-top:30px;">
+                <h3>ثبت نظر و امتیاز برای محصولات</h3>
+                <p class="review-hint"> نظر و امتیاز خود را برای هر محصول ثبت کنید.</p>
+                <form method="post" action="{% url 'orders:order_review_add' order.id %}">
+                    {% csrf_token %}
+                    {% for item in order.items.all %}
+                    <div class="review-item" style="border:1px solid #e7dccf; padding:18px; border-radius:14px; margin-bottom:16px; background:#fff;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <strong>{{ item.product_title }}</strong>
+                            <span style="font-size:0.85rem;color:#7a6f66;">{{ item.quantity }} عدد</span>
+                        </div>
+                        <div class="star-rating" style="margin-bottom:12px;">
+                            {% for i in "12345"|make_list %}
+                            <input type="radio" name="rating_{{ item.id }}" id="star_{{ item.id }}_{{ forloop.counter }}" value="{{ forloop.counter }}" style="display:none;">
+                            <label for="star_{{ item.id }}_{{ forloop.counter }}" class="star" style="cursor:pointer; color:#ccc; font-size:1.5rem;">☆</label>
+                            {% endfor %}
+                        </div>
+                        <div class="modern-input" style="margin-bottom:12px;">
+                            <label>نظر شما درباره این محصول</label>
+                            <textarea name="comment_{{ item.id }}" rows="3" placeholder="نظر خود را بنویسید..." style="width:100%; padding:12px 14px; border:1px solid #d4c6b0; border-radius:10px; background:#fff;"></textarea>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary btn-large btn-block">ثبت نظر و امتیاز</button>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- Order totals -->
+            <div class="order-totals-card">
+                <h3>خلاصه هزینه‌ها</h3>
+                <div class="summary-row">
+                    <span>جمع موقت</span>
+                    <span>{{ order.subtotal|persian_number }} تومان</span>
+                </div>
+                <div class="summary-row">
+                    <span>هزینه ارسال</span>
+                    <span>{{ order.shipping_cost|persian_number }} تومان</span>
+                </div>
+                <div class="summary-row total">
+                    <span>مبلغ قابل پرداخت</span>
+                    <span>{{ order.total_amount|persian_number }} تومان</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer & shipping info -->
+        <div class="order-info-grid reveal" style="margin-top:30px;">
+            <div class="info-card">
+                <h3>مشتری</h3>
+                <p><strong>نام:</strong> {{ order.first_name }} {{ order.last_name }}</p>
+                <p><strong>ایمیل:</strong> {{ order.email }}</p>
+                <p><strong>تلفن:</strong> {{ order.phone }}</p>
+            </div>
+            <div class="info-card">
+                <h3>آدرس تحویل</h3>
+                <p>{{ order.address }}</p>
+                <p><strong>شهر:</strong> {{ order.city }}</p>
+                <p><strong>کد پستی:</strong> {{ order.postal_code }}</p>
+            </div>
+            <div class="info-card">
+                <h3>روش پرداخت</h3>
+                <p>{{ order.get_payment_method_display }}</p>
+            </div>
+        </div>
+
+        <!-- Status progress -->
+        <div class="order-progress reveal" style="margin-top:30px;">
+            <h3>پیشرفت سفارش</h3>
+            <div class="progress-tracker">
+                {% for status_code, status_label in order_status_flow %}
+                <div class="progress-step {% if order_status_index == forloop.counter %}active{% elif order_status_index > forloop.counter %}completed{% endif %}">
+                    <div class="step-circle">{{ forloop.counter }}</div>
+                    <div class="step-label">{{ status_label }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+    {% block extra_js %}
+    <script>
+        document.querySelectorAll('.star-rating').forEach(container => {
+            const stars = container.querySelectorAll('.star');
+            const radios = container.querySelectorAll('input[type="radio"]');
+            stars.forEach((star, index) => {
+                star.addEventListener('click', () => {
+                    stars.forEach((s, i) => {
+                        s.style.color = i <= index ? '#D4A373' : '#ccc';
+                        s.textContent = i <= index ? '★' : '☆';
+                    });
+                    radios[index].checked = true;
+                });
+            });
+        });
+    </script>
+    {% endblock extra_js %}
+{% block extra_css %}
+<style>
+/* Dark mode overrides for order review/comment section */
+html.dark-mode .order-review-card{ background:#1f2937 !important; border-color:#374151 !important; }
+html.dark-mode .review-item{ background:#111827 !important; border-color:#374151 !important; }
+html.dark-mode .review-item strong{ color:#f3f4f6 !important; }
+html.dark-mode .review-item textarea{ background:#111827 !important; border-color:#374151 !important; color:#f3f4f6 !important; }
+html.dark-mode .review-item label{ color:#f3f4f6 !important; }
+html.dark-mode .star-rating .star{ color:#6b7280 !important; }
+html.dark-mode .order-detail-grid{ color:#f3f4f6 !important; }
+html.dark-mode .orders-table{ background:#111827 !important; }
+html.dark-mode .orders-table th{ background:#1f2937 !important; color:#f3f4f6 !important; border-color:#374151 !important; }
+html.dark-mode .orders-table td{ border-color:#374151 !important; color:#f3f4f6 !important; }
+html.dark-mode .order-header-wrap{ color:#f3f4f6 !important; }
+html.dark-mode .order-date{ color:#9ca3af !important; }
+html.dark-mode .info-card{ background:#111827 !important; border-color:#374151 !important; }
+html.dark-mode .info-card p{ color:#f3f4f6 !important; }
+html.dark-mode .info-card strong{ color:#f3f4f6 !important; }
+html.dark-mode .progress-tracker .step-label{ color:#f3f4f6 !important; }
+html.dark-mode .review-hint{ color:#9ca3af !important; }
+html.dark-mode .btn-wallet-pay{ background:#1e3a5f!important; border-color:#60a5fa!important; color:#93c5fd!important; }
+html.dark-mode .btn-order-cancel{ background:#452a0a!important; border-color:#fbbf24!important; color:#fcd34d!important; }
+html.dark-mode .btn-order-return{ background:#1e3a5f!important; border-color:#60a5fa!important; color:#93c5fd!important; }
+html.dark-mode span[style*="color:#7a6f6d"]{ color:var(--td-text-muted)!important; }
+html.dark-mode .summary-row span{ color:var(--td-text-body)!important; }
+html.dark-mode .summary-row.total span{ color:var(--td-text)!important; font-weight:700!important; }
+html.dark-mode .order-number{ color:var(--td-primary)!important; }
+html.dark-mode .order-date{ color:var(--td-text-muted)!important; }
+html.dark-mode .review-item textarea{ color:#f3f4f6!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

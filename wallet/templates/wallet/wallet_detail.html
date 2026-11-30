@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}والت من - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+
+        <!-- Wallet summary card -->
+        <div class="wallet-card reveal" style="margin-bottom:24px;">
+            <div class="wallet-header">
+                <h2 class="wallet-title">والت شما</h2>
+                <span class="wallet-currency"> ریال ایران (تومان)</span>
+            </div>
+            <div class="wallet-balance">
+                <span class="balance-label">موجودی فعلی</span>
+                <span class="balance-amount">{{ wallet.balance|persian_number }}</span>
+                <span class="balance-unit">تومان</span>
+            </div>
+            <div class="wallet-actions" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+                <a href="{% url 'wallet:wallet_charge' %}" class="btn btn-sm btn-outline btn-wallet-charge" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
+                    <i class="fa-solid fa-wallet"></i> شارژ والت
+                </a>
+                <a href="{% url 'orders:order_list' %}" class="btn btn-sm btn-outline">سابقه سفارشات</a>
+                <a href="{% url 'wallet:return_tracking_list' %}" class="btn btn-sm btn-outline">مرجوعی‌های من</a>
+            </div>
+        </div>
+
+        <!-- Recent transactions -->
+        <div class="reveal">
+            <h3 class="section-title-sm">تراکنش‌های اخیر</h3>
+            {% if transactions %}
+            <table class="orders-table wallet-transactions">
+                <thead>
+                    <tr>
+                        <th>نوع تراکنش</th>
+                        <th style="text-align:center;">مبلغ</th>
+                        <th style="text-align:center;">موجودی بعد از تراکنش</th>
+                        <th style="text-align:center;">وضعیت</th>
+                        <th>تاریخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr>
+                        <td>
+                            <span class="tx-type tx-{{ tx.type }}">{{ tx.get_type_display }}</span>
+                            {% if tx.related_order %}<br><span style="font-size:0.8rem;color:#7a6f66;"> سفارش {{ tx.related_order.order_number }}</span>{% endif %}
+                        </td>
+                        <td style="text-align:center;"><span class="tx-amount {{ tx.type }}">{{ tx.amount|persian_number }}</span> تومان</td>
+                        <td style="text-align:center;">{{ tx.balance_after|persian_number }} تومان</td>
+                        <td style="text-align:center;"><span class="status-badge status-{{ tx.status }}">{{ tx.get_status_display }}</span></td>
+                        <td>{{ tx.created_at|persian_date_long }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-msg">هنوز تراکنشی ثبت نشده است.</p>
+            {% endif %}
+        </div>
+
+    </div>
+</section>
+
+{% block extra_css %}
+<style>
+.wallet-card{
+    background:#fffbf6;
+    border:2px solid #15803D;
+    border-radius:16px;
+    padding:26px 22px;
+    text-align:center;
+}
+.wallet-header{ display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px; }
+.wallet-title{ font-size:1.25rem; font-weight:700; color:#15803D; margin:0; }
+.wallet-currency{ font-size:0.9rem; color:#7a6f66; background:rgba(21,128,61,0.1); padding:2px 10px; border-radius:20px; border:1px solid rgba(21,128,61,0.2); }
+.wallet-balance{ margin:14px 0 6px; }
+.balance-label{ font-size:0.95rem; color:#7a6f66; }
+.balance-amount{ font-size:2.4rem; font-weight:800; color:#15803D; letter-spacing:1px; }
+.balance-unit{ font-size:1rem; color:#7a6f66; font-weight:600; }
+.wallet-actions{ gap:10px; }
+.tx-type{ font-size:0.85rem; font-weight:600; padding:2px 8px; border-radius:8px; background:#f3f4f6; color:#374151; display:inline-block; }
+.tx-amount{ font-weight:700; }
+.tx-refund_cancellation,.tx-refund_return{ color:#15803D; }
+.tx-wallet_payment{ color:#1d4ed8; }
+.tx-adjustment{ color:#6b7280; }
+.wallet-transactions{ width:100%; border-collapse:collapse; margin-top:12px; }
+.wallet-transactions th{ text-align:right; background:#eddac3; color:#5c544f; padding:10px 12px; border-bottom:2px solid #e7dccf; font-size:0.9rem; }
+.wallet-transactions td{ padding:10px 12px; border-bottom:1px solid #efe9e0; color:#4a443f; font-size:0.92rem; }
+.wallet-transactions tr:last-child td{ border-bottom:none; }
+.empty-msg{ text-align:center; color:#7a6f66; padding:30px; font-size:0.95rem; }
+.section-title-sm{ font-size:1.1rem; font-weight:700; color:#3d3a36; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+
+/* Dark mode — theme is toggled via .dark-mode on <html> (base.html, localStorage 'td-theme') */
+html.dark-mode .wallet-card{ background:#1d1814!important; border-color:var(--td-primary)!important; }
+html.dark-mode .wallet-title{ color:var(--td-text)!important; }
+html.dark-mode .wallet-currency{ background:rgba(92,201,138,0.15)!important; border-color:rgba(92,201,138,0.3)!important; color:var(--td-text-muted)!important; }
+html.dark-mode .balance-label, html.dark-mode .balance-unit{ color:var(--td-text-muted)!important; }
+html.dark-mode .balance-amount{ color:var(--td-primary)!important; }
+html.dark-mode .tx-type{ background:#1a130e!important; color:var(--td-text-body)!important; }
+html.dark-mode .tx-refund_cancellation, html.dark-mode .tx-refund_return{ color:#86efac!important; }
+html.dark-mode .tx-wallet_payment{ color:#93c5fd!important; }
+html.dark-mode .tx-adjustment{ color:var(--td-text-muted)!important; }
+html.dark-mode .wallet-transactions th{ background:#22190f!important; color:var(--td-text-muted)!important; border-bottom-color:#3d2e24!important; }
+html.dark-mode .wallet-transactions td{ background:#1d1814!important; color:var(--td-text-body)!important; border-bottom-color:#3d2e24!important; }
+html.dark-mode .wallet-transactions tr:last-child td{ border-bottom:none!important; }
+html.dark-mode .empty-msg{ color:var(--td-text-muted)!important; }
+html.dark-mode .section-title-sm{ color:var(--td-text)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

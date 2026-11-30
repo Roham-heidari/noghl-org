@@ -1,0 +1,73 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}لاگ‌های امنیتی{% endblock title %}
+{% block page_title %}لاگ‌های حسابرسی امنیتی{% endblock page_title %}
+{% block breadcrumb_item %}لاگ‌های امنیتی{% endblock breadcrumb_item %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>لاگ‌های حسابرسی</h2>
+        <p style="color:#7a6f66; font-size:0.9rem; margin-top:4px;">ثبت عملیات حساس برای حسابرسی و امنیت</p>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-card">
+    <div class="mg-card-body" style="padding:0;">
+        {% if logs %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>کاربر</th>
+                    <th style="width:120px;">عملیات</th>
+                    <th style="width:140px;">مدل</th>
+                    <th style="width:100px;">شناسه آبجکت</th>
+                    <th style="width:140px;">آدرس IP</th>
+                    <th style="width:140px;">تاریخ</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ log.user.get_full_name|default:log.user.email }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.model_name|default:'—' }}</td>
+                    <td>{{ log.object_id|default:'—' }}</td>
+                    <td>{{ log.ip_address|default:'—' }}</td>
+                    <td>{{ log.created_at|date:"Y/m/d H:i:s" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:36px 24px;">
+            <i class="fa-regular fa-file-contract"></i>
+            <h3>هیچ لاگی ثبت نشده است</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mg-pagination">
+    {% if logs.has_previous %}
+        <a href="?page={{ logs.previous_page_number }}">قبلی</a>
+    {% endif %}
+    <span class="current">{{ logs.number }} از {{ logs.paginator.num_pages }}</span>
+    {% if logs.has_next %}
+        <a href="?page={{ logs.next_page_number }}">بعدی</a>
+    {% endif %}
+</div>
+{% endblock content %}

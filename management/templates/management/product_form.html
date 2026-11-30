@@ -1,0 +1,193 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}{% if action == 'add' %}افزودن محصول{% else %}ویرایش محصول{% endif %}{% endblock title %}
+{% block page_title %}{% if action == 'add' %}افزودن محصول جدید{% else %}ویرایش محصول{% endif %}{% endblock page_title %}
+{% block breadcrumb_item %}
+    <a href="{% url 'management:product_list' %}">محصولات</a>
+    <li>{% if action == 'add' %}افزودن{% else %}ویرایش{% endif %}</li>
+{% endblock breadcrumb_item %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>{% if action == 'add' %}افزودن محصول جدید{% else %}ویرایش محصول{% endif %}</h2>
+    </div>
+    <a href="{% url 'management:product_list' %}" class="mg-btn mg-btn-ghost"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست</a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-card">
+    <div class="mg-card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mg-form-row">
+                <div class="mg-form-group">
+                    <label>عنوان محصول <span style="color:#dc2626;">*</span></label>
+                    <input type="text" name="title" value="{{ title|default:'' }}" required>
+                </div>
+                <div class="mg-form-group">
+                    <label>متن URL (Slug) <span style="color:#dc2626;">*</span></label>
+                    <input type="text" name="slug" value="{{ slug|default:'' }}" required>
+                </div>
+                <div class="mg-form-group">
+                    <label>دسته‌بندی <span style="color:#dc2626;">*</span></label>
+                    <select name="category" required>
+                        <option value="">انتخاب دسته‌بندی</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if action == 'edit' and product.category_id == cat.id %}selected{% elif action == 'add' and forloop.first %}selected{% endif %}>{{ cat.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mg-form-group">
+                    <label>قیمت (تومان) <span style="color:#dc2626;">*</span></label>
+                    <input type="number" name="price" value="{{ price|default:'' }}" required>
+                </div>
+                <div class="mg-form-group">
+                    <label>قیمت تخفیف‌دار (تومان)</label>
+                    <input type="number" name="discount_price" value="{{ discount_price|default:'' }}">
+                </div>
+                <div class="mg-form-group">
+                    <label>موجودی انبار <span style="color:#dc2626;">*</span></label>
+                    <input type="number" name="stock" value="{{ stock|default:'' }}" required>
+                </div>
+                <div class="mg-form-group">
+                    <label>وزن (گرم)</label>
+                    <input type="number" name="weight" value="{{ weight|default:'' }}" min="0" placeholder="۰">
+                </div>
+                <div class="mg-form-group">
+                    <label>آستانه کم موجودی</label>
+                    <input type="number" name="min_stock" value="{{ min_stock|default:'5' }}" placeholder="۵">
+                </div>
+            </div>
+
+            <!-- Weight Variants Section -->
+            <div class="mg-form-group" style="margin-top:24px;">
+                <label style="display:block; font-weight:700; margin-bottom:10px; color:#2d221d;">
+                    <i class="fa-solid fa-weight-scale" style="margin-right:6px;"></i> گزینه‌های وزن و قیمت محصول
+                </label>
+                <p style="font-size:0.85rem; color:#7a6f6d; margin-bottom:12px;">هر سطر یک گزینه وزن با قیمت مجزا است. مشتری در صفحه محصول می‌تواند یکی را انتخاب کند.</p>
+                <div class="weight-variants-table-wrap" style="overflow-x:auto;">
+                    <table class="weight-variants-table" style="width:100%; border-collapse:collapse; background:#fff; border:1px solid #e7dccf; border-radius:8px;">
+                        <thead>
+                            <tr style="background:#f5f0ea;">
+                                <th style="padding:10px; text-align:right; font-weight:700; color:#2d221d;">وزن (گرم)</th>
+                                <th style="padding:10px; text-align:right; font-weight:700; color:#2d221d;">قیمت (تومان)</th>
+                                <th style="padding:10px; text-align:center; font-weight:700; color:#2d221d;">حذف</th>
+                                <th style="padding:10px; text-align:right; font-weight:700; color:#2d221d; display:none;">شناسه</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weightVariantsBody">
+                            {% for v in weight_variants %}
+                            <tr class="weight-variant-row">
+                                <td style="padding:10px; border-bottom:1px solid #e7dccf;">
+                                    <input type="number" name="variant_weight[]" value="{{ v.weight_grams }}" min="0" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                                    <input type="hidden" name="variant_id[]" value="{{ v.id }}">
+                                </td>
+                                <td style="padding:10px; border-bottom:1px solid #e7dccf;">
+                                    <input type="number" name="variant_price[]" value="{{ v.price_toman }}" min="0" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                                </td>
+                                <td style="padding:10px; border-bottom:1px solid #e7dccf; text-align:center;">
+                                    <input type="checkbox" name="variant_delete[]" value="{{ v.id }}" style="width:18px;height:18px;">
+                                </td>
+                                <td style="display:none;"></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                    <button type="button" id="addWeightVariant" class="mg-btn mg-btn-sm mg-btn-outline" style="padding:6px 12px; font-size:0.85rem;">
+                        <i class="fa-solid fa-plus"></i> افزودن گزینه وزن
+                    </button>
+                    <template id="weightVariantRowTemplate">
+                        <tr class="weight-variant-row">
+                            <td style="padding:10px; border-bottom:1px solid #e7dccf;">
+                                <input type="number" name="variant_weight[]" min="0" placeholder="مثلاً ۵۰۰" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                            </td>
+                            <td style="padding:10px; border-bottom:1px solid #e7dccf;">
+                                <input type="number" name="variant_price[]" min="0" placeholder="مثلاً ۴۰۰۰۰۰" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                            </td>
+                            <td style="padding:10px; border-bottom:1px solid #e7dccf; text-align:center;">
+                                <button type="button" onclick="removeWeightVariantRow(this)" class="mg-btn mg-btn-sm mg-btn-ghost" style="padding:4px 8px; color:#dc2626;"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                            <td style="display:none;"><input type="hidden" name="variant_id[]" value=""></td>
+                        </tr>
+                    </template>
+                </div>
+            </div>
+
+            <div class="mg-form-group">
+                <label>توضیحات کوتاه</label>
+                <textarea name="short_description" rows="2">{{ short_description|default:'' }}</textarea>
+            </div>
+            <div class="mg-form-group">
+                <label>توضیحات کامل <span style="color:#dc2626;">*</span></label>
+                <textarea name="description" rows="5" required>{{ description|default:'' }}</textarea>
+            </div>
+
+            <div class="mg-form-row" style="margin-top:24px;">
+                <div class="mg-form-group" style="flex-direction:row;align-items:center;gap:10px;margin-bottom:0;">
+                    <input type="checkbox" name="is_active" id="is_active" {% if action == 'add' or product.is_active %}checked{% endif %}>
+                    <label for="is_active" style="margin-bottom:0;">فعال</label>
+                </div>
+                <div class="mg-form-group" style="flex-direction:row;align-items:center;gap:10px;margin-bottom:0;">
+                    <input type="checkbox" name="is_featured" id="is_featured" {% if product and product.is_featured %}checked{% endif %}>
+                    <label for="is_featured" style="margin-bottom:0;">محصول ویژه</label>
+                </div>
+                <div class="mg-form-group" style="flex-direction:row;align-items:center;gap:10px;margin-bottom:0;">
+                    <input type="checkbox" name="is_bestseller" id="is_bestseller" {% if product and product.is_bestseller %}checked{% endif %}>
+                    <label for="is_bestseller" style="margin-bottom:0;">پرفروش</label>
+                </div>
+            </div>
+
+            <div class="mg-form-group" style="margin-top:24px;">
+                <label>تصویر اصلی محصول</label>
+                <input type="file" name="image" accept="image/*">
+                {% if product and product.image %}
+                    <div style="margin-top:10px;">
+                        <img src="{{ product.image.url }}" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e7dccf;">
+                    </div>
+                {% endif %}
+            </div>
+
+            <div style="display:flex;gap:12px;margin-top:28px;">
+                <button type="submit" class="mg-btn mg-btn-primary">{% if action == 'add' %}ایجاد محصول{% else %}ذخیره تغییرات{% endif %}</button>
+                <a href="{% url 'management:product_list' %}" class="mg-btn mg-btn-ghost">لغو</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    /* ---------- Weight variant dynamic rows ---------- */
+    (function(){
+        const addBtn = document.getElementById('addWeightVariant');
+        const tbody = document.getElementById('weightVariantsBody');
+        const template = document.getElementById('weightVariantRowTemplate');
+
+        if (!addBtn || !tbody || !template) return;
+
+        addBtn.addEventListener('click', function(){
+            const clone = template.content.cloneNode(true);
+            tbody.appendChild(clone);
+        });
+
+        window.removeWeightVariantRow = function(btn){
+            const row = btn.closest('tr');
+            if (row) row.remove();
+        };
+    })();
+</script>
+{% endblock extra_js %}

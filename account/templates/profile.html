@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}پروفایل کاربری - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h1 class="section-title">پروفایل کاربری</h1>
+            <a href="{% url 'account:edit_profile' %}" class="btn btn-sm btn-outline">ویرایش پروفایل</a>
+        </div>
+
+        <div class="profile-card profile-card-centered reveal" style="max-width:800px; margin:0 auto;">
+            <div class="profile-header">
+                {% if profile and profile.image %}
+                <img src="{{ profile.image.url }}" alt="تصویر پروفایل" class="profile-avatar-circle">
+                {% else %}
+                <div class="profile-avatar-circle">
+                    <i class="fa-regular fa-user"></i>
+                </div>
+                {% endif %}
+                <div class="profile-main-info">
+                    <h2>{{ request.user.first_name }} {{ request.user.last_name }}</h2>
+                    <div class="profile-username">@{{ request.user.username }}</div>
+                    <div class="profile-email">{{ request.user.email }}</div>
+                </div>
+            </div>
+
+            <div class="profile-grid-inner">
+                <div class="profile-item">
+                    <span class="label">نام:</span>
+                    <span class="value">{{ request.user.first_name }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">نام خانوادگی:</span>
+                    <span class="value">{{ request.user.last_name }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">ایمیل:</span>
+                    <span class="value">{{ request.user.email }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">تلفن:</span>
+                    <span class="value">{{ request.user.phone }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">تاریخ تولد:</span>
+                    <span class="value">{{ request.user.birthday|default:'ثبت نشده' }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">تاریخ عضویت:</span>
+                    <span class="value">{{ request.user.date_join|persian_date_long }}</span>
+                </div>
+            </div>
+
+            <div class="profile-actions mt-20">
+                <a href="{% url 'account:edit_profile' %}" class="btn btn-primary btn-large btn-block">ویرایش پروفایل و تصویر</a>
+                <a href="{% url 'account:change_password' %}" class="btn btn-sm btn-outline">تغییر رمز عبور</a>
+            </div>
+
+            <!-- Wallet summary card -->
+            <div class="wallet-summary-card mt-20" style="background:#fffbf6; border:2px solid #15803D; border-radius:14px; padding:18px; text-align:center;">
+                <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:10px;">
+                    <i class="fa-solid fa-wallet" style="color:#15803D; font-size:1.3rem;"></i>
+                    <h3 style="margin:0; color:#15803D; font-size:1.1rem;">والت شما</h3>
+                </div>
+                <div style="font-size:2rem; font-weight:800; color:#15803D;">{{ wallet.balance|persian_number }}</div>
+                <div style="color:#7a6f66; font-size:0.9rem; margin-top:4px;">موجودی والت (تومان)</div>
+                <div style="margin-top:12px; display:flex; gap:10px; justify-content:center;">
+                    <a href="{% url 'wallet:wallet_detail' %}" class="btn btn-sm btn-outline">مشاهده تراکنش‌ها</a>
+                    <a href="{% url 'wallet:return_tracking_list' %}" class="btn btn-sm btn-outline">مرجوعی‌های من</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% block extra_css %}
+<style>
+html.dark-mode .section-title{ color:var(--td-text)!important; }
+html.dark-mode .section-header{ border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .wallet-summary-card{ background:#1b2a1b!important; border-color:var(--td-primary)!important; color:var(--td-text-body)!important; }
+html.dark-mode .wallet-summary-card h3{ color:var(--td-primary)!important; }
+html.dark-mode .wallet-summary-card .fa-wallet{ color:var(--td-primary)!important; }
+html.dark-mode .wallet-summary-card > div:nth-child(2){ color:var(--td-text)!important; }
+html.dark-mode .wallet-summary-card > div:nth-child(3){ color:var(--td-text-muted)!important; }
+html.dark-mode .wallet-summary-card .btn-outline{ color:var(--td-primary)!important; border-color:var(--td-primary)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

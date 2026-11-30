@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}آدرس‌های من - تاتلی دانه{% endblock title %}
+
+{% block extra_css %}
+<style>
+    .address-cards {
+        display: grid;
+        gap: 16px;
+    }
+    .address-card {
+        background: #fff;
+        border: 1px solid #d4c6b0;
+        border-radius: 16px;
+        padding: 20px 22px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .address-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #efe7dd;
+    }
+    .address-title {
+        font-size: 1.18rem;
+        font-weight: 700;
+        color: #3d342e;
+    }
+    .badge-default {
+        background: #15803D;
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+    .address-part {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid #f4eee8;
+    }
+    .address-part:last-child {
+        border-bottom: none;
+    }
+    .address-part .icon {
+        color: #b09a82;
+        width: 20px;
+        text-align: center;
+        font-size: 1rem;
+    }
+    .address-part .label {
+        color: #7a6f66;
+        font-size: 0.86rem;
+        font-weight: 600;
+        min-width: 92px;
+    }
+    .address-part .value {
+        color: #3d342e;
+        font-size: 0.97rem;
+    }
+    .address-part .address-value {
+        font-size: 1.16rem;
+        font-weight: 700;
+        color: #2d221d;
+        line-height: 1.5;
+    }
+    .address-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 2px;
+        padding-top: 10px;
+        border-top: 1px solid #efe7dd;
+        justify-content: flex-end;
+    }
+    .empty-cart {
+        text-align: center;
+        padding: 40px 20px;
+    }
+
+    /* Dark mode for address fields/cards — theme toggled via .dark-mode on <html> */
+    html.dark-mode .address-card{ background:#1d1814!important; border-color:#3d2e24!important; box-shadow:0 2px 10px rgba(0,0,0,0.35)!important; }
+    html.dark-mode .address-card-header{ border-bottom-color:#3d2e24!important; }
+    html.dark-mode .address-title{ color:var(--td-text)!important; }
+    html.dark-mode .badge-default{ background:var(--td-primary)!important; }
+    html.dark-mode .address-part{ border-bottom-color:#3d2e24!important; }
+    html.dark-mode .address-part .icon{ color:var(--td-text-muted)!important; }
+    html.dark-mode .address-part .label{ color:var(--td-text-muted)!important; }
+    html.dark-mode .address-part .value{ color:var(--td-text-body)!important; }
+    html.dark-mode .address-part .address-value{ color:var(--td-text)!important; }
+    html.dark-mode .address-actions{ border-top-color:#3d2e24!important; }
+    html.dark-mode .empty-cart{ color:var(--td-text-body)!important; }
+    html.dark-mode .empty-cart h2{ color:var(--td-text)!important; }
+    html.dark-mode .empty-cart p{ color:var(--td-text-muted)!important; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h1 class="section-title">آدرس‌های من</h1>
+            <a href="{% url 'account:address_add' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-plus"></i> افزودن آدرس</a>
+        </div>
+
+        <div class="address-cards reveal">
+            {% if addresses %}
+            {% for addr in addresses %}
+            <div class="address-card {% if addr.is_default %}default{% endif %}">
+                <div class="address-card-header">
+                    <div class="address-title">
+                        <strong>{{ addr.title }}</strong>
+                        {% if addr.is_default %}<span class="badge-default">پیش‌فرض</span>{% endif %}
+                    </div>
+                </div>
+
+                <!-- نام گیرنده -->
+                <div class="address-part">
+                    <span class="icon"><i class="fa-regular fa-user"></i></span>
+                    <span class="label">نام گیرنده:</span>
+                    <span class="value">{{ addr.recipient }}</span>
+                </div>
+
+                <!-- تماس -->
+                <div class="address-part">
+                    <span class="icon"><i class="fa-regular fa-phone"></i></span>
+                    <span class="label">تلفن:</span>
+                    <span class="value">{{ addr.phone }}</span>
+                </div>
+
+                <!-- آدرس (بزرگ‌تر) -->
+                <div class="address-part">
+                    <span class="icon"><i class="fa-regular fa-location-dot"></i></span>
+                    <span class="label">آدرس:</span>
+                    <span class="value address-value">{{ addr.address }}{% if addr.city %}, {{ addr.city }}{% endif %}</span>
+                </div>
+
+                <!-- کد پستی -->
+                {% if addr.postal_code %}
+                <div class="address-part">
+                    <span class="icon"><i class="fa-regular fa-envelope"></i></span>
+                    <span class="label">کد پستی:</span>
+                    <span class="value">{{ addr.postal_code }}</span>
+                </div>
+                {% endif %}
+
+                <div class="address-actions">
+                    <a href="{% url 'account:address_edit' addr.pk %}" class="btn-ghost">ویرایش</a>
+                    <form action="{% url 'account:address_delete' addr.pk %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost btn-delete" onclick="return confirm('آیا از حذف این آدرس مطمئن هستید؟')">حذف</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-cart">
+                <i class="fa-regular fa-location-dot"></i>
+                <h2>هیچ آدرسی ثبت نشده است</h2>
+                <p>آدرس خود را برای تحویل سفارش ثبت کنید.</p>
+                <a href="{% url 'account:address_add' %}" class="btn btn-primary btn-large">افزودن آدرس اول</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock content %}

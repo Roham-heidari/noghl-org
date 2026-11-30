@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}{% if address %}ویرایش آدرس{% else %}افزودن آدرس جدید{% endif %} - تاتلی دانه{% endblock title %}
+
+{% block content %}
+        <a href="{% url 'account:address_list' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست آدرس‌ها</a>
+<section class="auth-page reveal">
+
+
+    <div class="auth-card reveal">
+            <form method="post" action="{% if address %}{% url 'account:address_edit' address.pk %}{% else %}{% url 'account:address_add' %}{% endif %}" class="auth-form" novalidate>
+                {% csrf_token %}
+                <div class="modern-input">
+                    <label>عنوان آدرس <span class="req">*</span></label>
+                    <input type="text" name="title" value="{{ address.title|default:'' }}" placeholder="مثلاً خانه، کار..." required>
+                </div>
+                <div class="modern-input">
+                    <label>نام گیرنده <span class="req">*</span></label>
+                    <input type="text" name="recipient" value="{{ address.recipient|default:'' }}" placeholder="نام و نام خانوادگی" required>
+                </div>
+                <div class="modern-input">
+                    <label>تلفن گیرنده <span class="req">*</span></label>
+                    <input type="tel" name="phone" value="{{ address.phone|default:'' }}" placeholder="۰۹۱۲۳۴۵۶۷۸۹" required maxlength="11">
+                </div>
+                <div class="modern-input">
+                    <label>آدرس کامل <span class="req">*</span></label>
+                    <textarea name="address" rows="3" required>{{ address.address|default:'' }}</textarea>
+                </div>
+                <div class="modern-input">
+                    <label>شهر <span class="req">*</span></label>
+                    <input type="text" name="city" value="{{ address.city|default:'' }}" placeholder="مثلاً تهران" required>
+                </div>
+                <div class="modern-input">
+                    <label>کد پستی <span class="req">*</span></label>
+                    <input type="text" name="postal_code" value="{{ address.postal_code|default:'' }}" placeholder="کد پستی ۱۰ رقمی" required>
+                </div>
+                <div class="modern-input" style="flex-direction:row; align-items:center; gap:10px; padding:15px 0;">
+                    <input type="checkbox" name="is_default" id="isDefault" style="width:auto; margin:0;" {% if address.is_default %}checked{% endif %}>
+                    <label for="isDefault" style="margin:0; font-size:0.9rem;">این آدرس را به عنوان پیش‌فرض تعیین کن</label>
+                </div>
+                <div class="form-actions mt-30">
+                    <button type="submit" class="btn btn-primary btn-large btn-block">{% if address %}به‌روزرسانی آدرس{% else %}افزودن آدرس{% endif %}</button>
+                </div>
+            </form>
+        </div>
+</section>
+{% endblock content %}

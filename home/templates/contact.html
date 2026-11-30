@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تماس با ما - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header">
+            <h1 class="section-title">تماس با تاتلی دانه</h1>
+            <p class="section-subtitle">سوالات و پیشنهادات خود را به ما بفرستید</p>
+        </div>
+
+        <div class="contact-grid">
+            <!-- Contact form -->
+            <div class="reveal">
+                <div class="contact-form-card">
+                    <h2 class="contact-form-title">فرم تماس</h2>
+                    <form method="post" action="{% url 'home:contact' %}" novalidate>
+                        {% csrf_token %}
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>نام کامل <span style="color:#b45309;">*</span></label>
+                                <input type="text" name="name" placeholder="نام و نام خانوادگی" required autocomplete="name">
+                            </div>
+                            <div class="form-group">
+                                <label>ایمیل <span style="color:#b45309;">*</span></label>
+                                <input type="email" name="email" placeholder="example@email.com" required autocomplete="email">
+                            </div>
+                            <div class="form-group">
+                                <label>شماره تماس</label>
+                                <input type="tel" name="phone" placeholder="۰۹۱۲۳۴۵۶۷۸۹" autocomplete="tel">
+                            </div>
+                            <div class="form-group">
+                                <label>موضوع <span style="color:#b45309;">*</span></label>
+                                <input type="text" name="subject" placeholder="موضوع پیام شما" required>
+                            </div>
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label>پیام <span style="color:#b45309;">*</span></label>
+                            <textarea name="message" rows="5" placeholder="پیام خود را این بنویسید..." required></textarea>
+                        </div>
+                        <div style="margin-top:14px; font-size:0.82rem; color:#7a6f66; display:flex; align-items:center; gap:8px;">
+                            <input type="checkbox" name="consent" required style="width:16px; height:16px; accent-color:#15803D;">
+                            <span>باقیه شرایط و قوانین استفاده را می‌پذیرم.</span>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block" style="margin-top:16px;">
+                            <i class="fa-regular fa-paper-plane"></i> ارسال پیام
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Contact info -->
+            <div style="position:sticky; top:20px;">
+                <div class="contact-info-card">
+                    <h3 class="contact-info-title">تماس با ما</h3>
+                    <ul class="contact-list" style="margin-bottom:22px;">
+                        <li class="contact-list-item">
+                            <i class="contact-list-icon fa-regular fa-map-marker-alt"></i>
+                            <div>اورمیه, خیابان امین, کوی مهندس</div>
+                        </li>
+                        <li class="contact-list-item">
+                            <i class="fa-regular fa-envelope contact-list-icon"></i>
+                            <div><a href="mailto:info@tatlidane.ir" class="contact-email">heidariroham10@gmail.com</a></div>
+                        </li>
+                        <li class="contact-list-item">
+                            <i class="fa-regular fa-phone contact-list-icon"></i>
+                            <div>09907907947</div>
+                        </li>
+                        <li class="contact-list-item">
+                            <i class="fa-regular fa-clock contact-list-icon"></i>
+                            <div>ساعت کاری: ۹ تا ۲۲</div>
+                        </li>
+                    </ul>
+                    <div class="contact-social-links">
+                        <a href="#" class="contact-social-link"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="https://t.me/Oucant" class="contact-social-link"><i class="fa-brands fa-telegram"></i></a>
+                        <a href="#" class="contact-social-link"><i class="fa-brands fa-whatsapp"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock content %}

@@ -1,0 +1,97 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}مشتری - {{ customer.get_full_name }}{% endblock title %}
+{% block page_title %}جزئیات مشتری{% endblock page_title %}
+{% block breadcrumb_item %}
+    <a href="{% url 'management:customer_list' %}">مشتریان</a>
+    <li>{{ customer.get_full_name }}</li>
+{% endblock breadcrumb_item %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>{{ customer.get_full_name }}</h2>
+        <p style="color:#7a6f66; font-size:0.9rem; margin-top:4px;">ایمیل: {{ customer.email }} | تلفن: {{ customer.phone }}</p>
+    </div>
+    <a href="{% url 'management:customer_list' %}" class="mg-btn mg-btn-ghost"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست</a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Customer Stats -->
+<div class="mg-stats-grid" style="margin-bottom:24px;">
+    <div class="mg-stat-card">
+        <div class="mg-stat-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ orders.count }}</div>
+            <div class="mg-stat-label">تعداد سفارشات</div>
+        </div>
+    </div>
+    <div class="mg-stat-card">
+        <div class="mg-stat-icon"><i class="fa-solid fa-riraqi-dinar"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ total_spent|intcomma }}</div>
+            <div class="mg-stat-label">مجموع خرید (تومان)</div>
+        </div>
+    </div>
+    <div class="mg-stat-card">
+        <div class="mg-stat-icon"><i class="fa-solid fa-user-clock"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ customer.date_join|date:"Y/m/d" }}</div>
+            <div class="mg-stat-label">تاریخ ثبت‌نام</div>
+        </div>
+    </div>
+</div>
+
+<!-- Orders -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-cart-shopping"></i> سفارشات مشتری</h3>
+    </div>
+    <div class="mg-card-body">
+        {% if orders %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:120px;">شماره سفارش</th>
+                    <th style="width:140px;">مبلغ نهایی</th>
+                    <th style="width:130px;">وضعیت</th>
+                    <th style="width:130px;">پرداخت</th>
+                    <th style="width:140px;">تاریخ</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><strong>{{ order.order_number }}</strong></td>
+                    <td>{{ order.total_amount|intcomma }} تومان</td>
+                    <td>
+                        <span class="mg-badge-pill mg-badge-{{ order.status|slugify }}">{{ order.get_status_display }}</span>
+                    </td>
+                    <td>
+                        <span class="mg-badge-pill mg-badge-{{ order.payment_status }}">{{ order.payment_status }}</span>
+                    </td>
+                    <td>{{ order.created_at|date:"Y/m/d H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:24px;">
+            <i class="fa-regular fa-inbox"></i>
+            <h3>هیچ سفارشی ثبت نشده است</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

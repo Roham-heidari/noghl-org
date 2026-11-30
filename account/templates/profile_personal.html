@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}مشخصات کاربری - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<div class="profile-shell">
+    {% include '_profile_menu.html' %}
+
+    <div class="profile-content">
+        <div class="section-header with-btn">
+            <h1 class="section-title">مشخصات کاربری</h1>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-header">
+                {% if profile and profile.image %}
+                <img src="{{ profile.image.url }}" alt="تصویر پروفایل" class="profile-avatar-circle">
+                {% else %}
+                <div class="profile-avatar-circle">
+                    <i class="fa-regular fa-user"></i>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="profile-grid-inner">
+                <div class="profile-item">
+                    <span class="label">نام:</span>
+                    <span class="value">{{ request.user.first_name }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">نام خانوادگی:</span>
+                    <span class="value">{{ request.user.last_name }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">ایمیل:</span>
+                    <span class="value">{{ request.user.email }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">تلفن:</span>
+                    <span class="value">{{ request.user.phone }}</span>
+                </div>
+                <div class="profile-item">
+                    <span class="label">تاریخ تولد:</span>
+                    <span class="value">{{ request.user.birthday|default:'ثبت نشده' }}</span>
+                </div>
+                {% if profile and profile.address %}
+                <div class="profile-item">
+                    <span class="label">آدرس:</span>
+                    <span class="value">{{ profile.address }}</span>
+                </div>
+                {% endif %}
+                <div class="profile-item">
+                    <span class="label">تاریخ عضویت:</span>
+                    <span class="value">{{ request.user.date_join|persian_date_long }}</span>
+                </div>
+            </div>
+
+            <div class="profile-actions mt-20">
+                <a href="{% url 'account:edit_profile' %}" class="btn btn-primary btn-large btn-block">ویرایش پروفایل و تصویر</a>
+                <a href="{% url 'account:change_password' %}" class="btn btn-sm btn-outline">تغییر رمز عبور</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% block extra_css %}
+<style>
+html.dark-mode .section-title{ color:var(--td-text)!important; }
+html.dark-mode .profile-header h2{ color:var(--td-text)!important; }
+html.dark-mode .profile-email{ color:var(--td-text-body)!important; }
+html.dark-mode .profile-username{ color:var(--td-text-muted)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

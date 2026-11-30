@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}پرداخت و تکمیل سفارش - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header">
+            <h1 class="section-title">پرداخت و تکمیل سفارش</h1>
+        </div>
+
+        <div class="checkout-grid">
+            <!-- Checkout form -->
+            <div class="checkout-form-wrap reveal">
+                <form method="post" action="{% url 'orders:checkout' %}" class="checkout-form" novalidate>
+                    {% csrf_token %}
+                    <h3>اطلاعات مشتری</h3>
+
+                    <div class="form-grid">
+                        <div class="modern-input">
+                            <label>نام <span class="req">*</span></label>
+                            <input type="text" name="first_name" value="{{ form_data.first_name|default:'' }}" required autocomplete="given-name" {% if form_errors.first_name %}class="error"{% endif %}>
+                            {% if form_errors.first_name %}<span class="error-msg">{{ form_errors.first_name }}</span>{% endif %}
+                        </div>
+                        <div class="modern-input">
+                            <label>نام خانوادگی <span class="req">*</span></label>
+                            <input type="text" name="last_name" value="{{ form_data.last_name|default:'' }}" required autocomplete="family-name" {% if form_errors.last_name %}class="error"{% endif %}>
+                            {% if form_errors.last_name %}<span class="error-msg">{{ form_errors.last_name }}</span>{% endif %}
+                        </div>
+                        <div class="modern-input">
+                            <label>پست الکترونیک <span class="req">*</span></label>
+                            <input type="email" name="email" value="{{ form_data.email|default:'' }}" required autocomplete="email" {% if form_errors.email %}class="error"{% endif %}>
+                            {% if form_errors.email %}<span class="error-msg">{{ form_errors.email }}</span>{% endif %}
+                        </div>
+                        <div class="modern-input">
+                            <label>شماره تماس <span class="req">*</span></label>
+                            <input type="tel" name="phone" value="{{ form_data.phone|default:'' }}" required autocomplete="tel" {% if form_errors.phone %}class="error"{% endif %}>
+                            {% if form_errors.phone %}<span class="error-msg">{{ form_errors.phone }}</span>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="modern-input">
+                        <label>آدرس تسویه‌ها <span class="req">*</span></label>
+                        <textarea name="address" rows="3" required {% if form_errors.address %}class="error"{% endif %}>{{ form_data.address|default:'' }}</textarea>
+                        {% if form_errors.address %}<span class="error-msg">{{ form_errors.address }}</span>{% endif %}
+                    </div>
+                    <div class="modern-input">
+                        <label>شهر <span class="req">*</span></label>
+                        <input type="text" name="city" value="{{ form_data.city|default:'' }}" required {% if form_errors.city %}class="error"{% endif %}>
+                        {% if form_errors.city %}<span class="error-msg">{{ form_errors.city }}</span>{% endif %}
+                    </div>
+                    <div class="modern-input">
+                        <label>کد پستی <span class="req">*</span></label>
+                        <input type="text" name="postal_code" value="{{ form_data.postal_code|default:'' }}" required {% if form_errors.postal_code %}class="error"{% endif %}>
+                        {% if form_errors.postal_code %}<span class="error-msg">{{ form_errors.postal_code }}</span>{% endif %}
+                    </div>
+
+                    <div class="payment-method">
+                        <label>روش پرداخت <span class="req">*</span></label>
+                        <label class="payment-option">
+                            <input type="radio" name="payment_method" value="cod">
+                            <span>پرداخت در محل (نقدی هنگام تحویل)</span>
+                        </label>
+                        <label class="payment-option selected">
+                            <input type="radio" name="payment_method" value="online" checked>
+                            <span>پرداخت آنلاین (حالت آزمایشی)</span>
+                        </label>
+                        <label class="payment-option">
+                            <input type="radio" name="payment_method" value="wallet" data-balance="{{ wallet_balance }}">
+                            <span>پرداخت از والت <span class="wallet-balance">(موجودی: {{ wallet_balance|persian_number }} تومان)</span></span>
+                        </label>
+                        <p class="payment-note">در حالت آزمایشی، پرداخت آنلاین بدون واریز واقعی انجام می‌شود و سفارش بلافاصله به عنوان «پرداخت شده» ثبت می‌گردد. در روش «پرداخت در محل»، سفارش با وضعیت «در حال آماده‌سازی» ثبت و پرداخت به صورت نقدی هنگام تحویل انجام می‌گیرد. در روش «پرداخت از والت»، مبلغ از موجودی والت شما کسر می‌شود و سفارش بلافاصله پرداخت می‌گردد.</p>
+                    </div>
+
+                    <div class="form-actions mt-30">
+                        <button type="submit" class="btn btn-primary btn-large btn-block">تایید و ثبت سفارش</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Order summary (sidebar) -->
+            <div class="checkout-sidebar reveal">
+                <div class="order-summary-card">
+                    <h3>خلاصه سفارش</h3>
+                    <ul class="summary-items">
+                        {% for item in items %}
+                        <li class="summary-item">
+                            <span class="summary-name">{{ item.product.title }}{% if item.weight_variant %} ({{ item.weight_variant.weight_grams|persian_number }} گرم){% endif %}</span>
+                            <span class="summary-qty">× {{ item.quantity }}</span>
+                            <span class="summary-price">{{ item.line_total|persian_number }} تومان</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="summary-divider"></div>
+                    <div class="summary-row">
+                        <span>جمع موقت</span>
+                        <span>{{ cart.subtotal|persian_number }} تومان</span>
+                    </div>
+                    {% if cart.subtotal > 0 and cart.subtotal < 500000 %}
+                    <div class="summary-row">
+                        <span>هزینه ارسال</span>
+                        <span>۴۵,۰۰۰ تومان</span>
+                    </div>
+                    {% else %}
+                    <div class="summary-row free">
+                        <span>هزینه ارسال</span>
+                        <span>رایگان</span>
+                    </div>
+                    {% endif %}
+                    <div class="summary-row total">
+                        <span>مبلغ قابل پرداخت</span>
+                        <span>{{ cart.subtotal|add:shipping_cost|persian_number }} تومان</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+    {% block extra_js %}
+    <script>
+        document.querySelectorAll('.payment-option').forEach(function (label) {
+            label.addEventListener('click', function () {
+                document.querySelectorAll('.payment-option').forEach(function (l) {
+                    l.classList.remove('selected');
+                });
+                label.classList.add('selected');
+            });
+        });
+
+        // Disable wallet payment if balance is zero
+        const walletRadio = document.querySelector('input[name="payment_method"][value="wallet"]');
+        if (walletRadio) {
+            const balance = parseInt(walletRadio.getAttribute('data-balance') || '0', 10);
+            if (balance <= 0) {
+                walletRadio.disabled = true;
+                const walletLabel = walletRadio.closest('.payment-option');
+                walletLabel.style.opacity = '0.5';
+                walletLabel.style.cursor = 'not-allowed';
+                walletLabel.title = 'موجودی والت کافی نیست';
+            }
+        }
+    </script>
+    {% endblock extra_js %}
+{% block extra_css %}
+<style>
+html.dark-mode .section-title{ color:var(--td-text)!important; }
+html.dark-mode .checkout-form h3{ color:var(--td-text)!important; }
+html.dark-mode .modern-input label{ color:var(--td-text-body)!important; }
+html.dark-mode .modern-input .req{ color:#fca5a5!important; }
+html.dark-mode .error-msg{ color:#fca5a5!important; }
+html.dark-mode .payment-method label{ color:var(--td-text-body)!important; }
+html.dark-mode .payment-option span{ color:var(--td-text-body)!important; }
+html.dark-mode .payment-note{ color:var(--td-text-muted)!important; }
+html.dark-mode .wallet-balance{ color:var(--td-text-muted)!important; }
+html.dark-mode .order-summary-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .order-summary-card h3{ color:var(--td-text)!important; }
+html.dark-mode .summary-item{ color:var(--td-text-body)!important; border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .summary-name{ color:var(--td-text-body)!important; }
+html.dark-mode .summary-qty{ color:var(--td-text-muted)!important; }
+html.dark-mode .summary-price{ color:var(--td-text-body)!important; }
+html.dark-mode .summary-divider{ background:var(--td-border-light)!important; }
+html.dark-mode .summary-row span{ color:var(--td-text-body)!important; }
+html.dark-mode .summary-row.total span{ color:var(--td-text)!important; font-weight:700; }
+html.dark-mode .btn-outline{ color:var(--td-primary)!important; border-color:var(--td-primary)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

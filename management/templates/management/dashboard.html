@@ -1,0 +1,178 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}داشبورد مدیریت تاتلی دانه{% endblock title %}
+{% block page_title %}داشبورد مدیریت{% endblock page_title %}
+{% block breadcrumb_item %}داشبورد{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-recent-orders-table td.product-cell {
+        max-width: 200px;
+    }
+    .mg-chart-card {
+        height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .mg-sparkline {
+        width: 100%;
+        height: 100%;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="mg-stats-grid">
+    <div class="mg-stat-card revenue">
+        <div class="mg-stat-icon"><i class="fa-solid fa-riraqi-dinar"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ total_revenue|intcomma }}</div>
+            <div class="mg-stat-label">مجموع فروش (تومان)</div>
+        </div>
+    </div>
+    <div class="mg-stat-card orders">
+        <div class="mg-stat-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ total_orders }}</div>
+            <div class="mg-stat-label">تعداد کل سفارشات</div>
+        </div>
+    </div>
+    <div class="mg-stat-card products">
+        <div class="mg-stat-icon"><i class="fa-solid fa-box"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ total_products }}</div>
+            <div class="mg-stat-label">تعداد محصولات</div>
+        </div>
+    </div>
+    <div class="mg-stat-card customers">
+        <div class="mg-stat-icon"><i class="fa-solid fa-users"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ total_customers }}</div>
+            <div class="mg-stat-label">تعداد مشتریان</div>
+        </div>
+    </div>
+    <div class="mg-stat-card low-stock">
+        <div class="mg-stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ low_stock_items|length }}</div>
+            <div class="mg-stat-label">محصولات کم موجودی</div>
+        </div>
+    </div>
+</div>
+
+<div class="mg-page-header">
+    <div>
+        <h2>آمار و بررسی سریع</h2>
+    </div>
+</div>
+
+<!-- Row: Charts + Recent Orders -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+    <!-- Sales Chart -->
+    <div class="mg-card">
+        <div class="mg-card-header">
+            <h3><i class="fa-solid fa-chart-line"></i> فروش ۷ روز اخیر</h3>
+        </div>
+        <div class="mg-card-body" style="display:flex; align-items:center; justify-content:center; height:200px;">
+            <canvas id="chartDaily" class="mg-sparkline"></canvas>
+            <script id="chart-daily-labels" type="application/json">{{ sales_labels|json_script:"daily-labels" }}</script>
+            <script id="chart-daily-values" type="application/json">{{ sales_data|json_script:"daily-values" }}</script>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="mg-card">
+        <div class="mg-card-header">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> سفارشات اخیر</h3>
+            <a href="{% url 'management:order_list' %}" class="mg-btn mg-btn-ghost mg-btn-sm">نمایش همه</a>
+        </div>
+        <div class="mg-card-body" style="padding:0;">
+            {% if recent_orders %}
+            <table class="mg-table" style="font-size:0.82rem;">
+                <thead>
+                    <tr>
+                        <th>شماره سفارش</th>
+                        <th>مشتری</th>
+                        <th>مبلغ</th>
+                        <th>وضعیت</th>
+                        <th>تاریخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                    <tr>
+                        <td><strong>{{ order.order_number }}</strong></td>
+                        <td class="product-cell">{{ order.get_full_name|default:order.first_name }} {{ order.last_name }}</td>
+                        <td>{{ order.total_amount|intcomma }} تومان</td>
+                        <td>
+                            <span class="mg-badge-pill mg-badge-{{ order.status|slugify }}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ order.created_at|date:"Y/m/d" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="mg-empty" style="padding:24px;">
+                <i class="fa-regular fa-inbox"></i>
+                <h3>هیچ سفارشی ثبت نشده است</h3>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Low Stock Alert -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-box-low"></i> هشدار کم موجودی</h3>
+    </div>
+    <div class="mg-card-body">
+        {% if low_stock_items %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th>محصول</th>
+                    <th>دسته‌بندی</th>
+                    <th>موجودی</th>
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in low_stock_items %}
+                <tr>
+                    <td><strong>{{ product.title }}</strong></td>
+                    <td>{{ product.category.title }}</td>
+                    <td>
+                        {% if product.stock <= 3 %}
+                            <span class="mg-badge-pill" style="background:#fee2e2;color:#991b1b;">{{ product.stock }}</span>
+                        {% else %}
+                            <span class="mg-badge-pill mg-badge-pending">{{ product.stock }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'management:product_edit' product.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm">ویرایش</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:24px;">
+            <i class="fa-regular fa-circle-check"></i>
+            <h3>هیچ محصولی با کم موجودی نیست</h3>
+            <p>تمام محصولات موجودی کافی دارند.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="{% static 'management/js/management.js' %}"></script>
+{% endblock content %}

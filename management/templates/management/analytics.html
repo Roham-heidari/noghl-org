@@ -1,0 +1,175 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}آمار فروش{% endblock title %}
+{% block page_title %}آمار و analytic فروش{% endblock page_title %}
+{% block breadcrumb_item %}آمار فروش{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+    }
+    .mg-analytics-stat {
+        background: rgba(255,255,255,0.6);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,0.5);
+        border-radius: 18px;
+        padding: 20px;
+        text-align: center;
+    }
+    .mg-analytics-stat .value {
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: #2d221d;
+        margin-bottom: 6px;
+    }
+    .mg-analytics-stat .label {
+        font-size: 0.85rem;
+        color: #7a6f66;
+    }
+    .mg-chart-card {
+        height: 300px;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>آمار فروش</h2>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Key metrics -->
+<div class="mg-analytics-grid">
+    <div class="mg-analytics-stat">
+        <div class="value">{{ total_revenue|intcomma }}</div>
+        <div class="label">مجموع فروش (تومان)</div>
+    </div>
+    <div class="mg-analytics-stat">
+        <div class="value">{{ total_orders }}</div>
+        <div class="label">تعداد سفارشات پرداخت شده</div>
+    </div>
+    <div class="mg-analytics-stat">
+        <div class="value">{{ avg_order_value|intcomma }}</div>
+        <div class="label">میانگین هر سفارش (تومان)</div>
+    </div>
+    <div class="mg-analytics-stat">
+        <div class="value">{{ conversion_rate }}%</div>
+        <div class="label">نرخ تبدیل</div>
+    </div>
+</div>
+
+<!-- Charts row -->
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; margin-bottom:24px;">
+    <div class="mg-card mg-chart-card">
+        <div class="mg-card-header">
+            <h3><i class="fa-solid fa-chart-area"></i> فروش روزانه (۳۰ روز اخیر)</h3>
+        </div>
+        <div class="mg-card-body" style="display:flex;align-items:center;justify-content:center;height:220px;">
+            <canvas id="chartDaily" class="mg-sparkline"></canvas>
+            <script id="chart-daily-labels" type="application/json">{{ daily_labels|json_script:"daily-labels" }}</script>
+            <script id="chart-daily-values" type="application/json">{{ daily_sales|json_script:"daily-values" }}</script>
+        </div>
+    </div>
+    <div class="mg-card mg-chart-card">
+        <div class="mg-card-header">
+            <h3><i class="fa-solid fa-chart-bar"></i> فروش ۶ ماهه</h3>
+        </div>
+        <div class="mg-card-body" style="display:flex;align-items:center;justify-content:center;height:220px;">
+            <canvas id="chartMonthly" class="mg-sparkline"></canvas>
+            <script id="chart-monthly-labels" type="application/json">{{ monthly_labels|json_script:"monthly-labels" }}</script>
+            <script id="chart-monthly-values" type="application/json">{{ monthly_sales|json_script:"monthly-values" }}</script>
+        </div>
+    </div>
+</div>
+
+<!-- Top products -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-trophy"></i> پرفروش‌ترین محصولات</h3>
+    </div>
+    <div class="mg-card-body">
+        {% if top_products %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>محصول</th>
+                    <th style="width:120px;">تعداد فروش</th>
+                    <th style="width:160px;">درآمد (تومان)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in top_products %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ item.product_title }}</strong></td>
+                    <td>{{ item.total_qty }}</td>
+                    <td>{{ item.total_revenue|intcomma }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:24px;">
+            <i class="fa-regular fa-trophy"></i>
+            <h3>هیچ داده فروش نداریم</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Top categories -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-layer-group"></i> پرفروش‌ترین دسته‌بندی‌ها</h3>
+    </div>
+    <div class="mg-card-body">
+        {% if top_categories %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>دسته‌بندی</th>
+                    <th style="width:120px;">تعداد فروش</th>
+                    <th style="width:160px;">درآمد (تومان)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in top_categories %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ item.product__category__title }}</strong></td>
+                    <td>{{ item.total_qty }}</td>
+                    <td>{{ item.total_revenue|intcomma }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:24px;">
+            <i class="fa-regular fa-layer-group"></i>
+            <h3>هیچ داده دسته‌بندی نداریم</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="{% static 'management/js/management.js' %}"></script>
+{% endblock content %}

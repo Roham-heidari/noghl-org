@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}لغو سفارش {{ order.order_number }} - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+
+        <a href="{% url 'orders:order_detail' order_id=order.pk %}" class="btn btn-sm btn-outline mb-20 d-inline-block"><i class="fa-solid fa-arrow-left"></i> بازگشت به سفارش</a>
+
+        <div class="order-detail-grid reveal">
+            <div class="order-header-wrap">
+                <div class="order-meta">
+                    <h1>لغو سفارش</h1>
+                    <div class="order-number">شماره سفارش: <strong>{{ order.order_number }}</strong></div>
+                    <div class="order-date">{{ order.created_at|persian_date_long }}</div>
+                </div>
+                <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+            </div>
+
+            <div class="cancel-card">
+                <h3>مبلغ قابل استرداد</h3>
+                <div class="refund-calc">
+                    <div class="calc-row">
+                        <span>جمع اقلام سفارش</span>
+                        <span>{{ eligible_amount|persian_number }} تومان</span>
+                    </div>
+                    {% if order.status == 'preparing' %}
+                    <div class="calc-row">
+                        <span>درصد استرداد (حالت آماده‌سازی)</span>
+                        <span class="pct">۹۰٪</span>
+                    </div>
+                    {% elif order.status == 'shipped' %}
+                    <div class="calc-row">
+                        <span>درصد استرداد (حالت ارسال شده)</span>
+                        <span class="pct">۵۰٪</span>
+                    </div>
+                    {% else %}
+                    <div class="calc-row">
+                        <span>درصد استرداد</span>
+                        <span class="pct">۰٪</span>
+                    </div>
+                    {% endif %}
+                    <div class="calc-row total">
+                        <span>مبلغ استرداده به والت</span>
+                        <span class="refund-amount">{{ eligible_amount }} تومان</span>
+                    </div>
+                </div>
+                <p class="cancel-hint">مبلغ استرداد بر اساس سیاست استرداد فروشگاه محاسبه می‌شود و به والت شما واپس آمد.</p>
+
+                <form method="post" action="{% url 'wallet:order_cancel' order_id=order.pk %}" class="cancel-form mt-20">
+                    {% csrf_token %}
+                    <input type="hidden" name="idempotency_key" value="cancel-{{ order.pk }}-{{ order.updated_at|date:'U' }}">
+                    <div class="modern-input">
+                        <label>دلیل لغو (اختیاری)</label>
+                        <textarea name="reason" rows="3" placeholder="چرا این سفارش را لغو می‌کنید؟"></textarea>
+                    </div>
+                    <div class="form-actions" style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+                        <a href="{% url 'orders:order_detail' order_id=order.pk %}" class="btn btn-sm btn-outline">لغو</a>
+                        <button type="submit" class="btn btn-danger btn-large">تایید لغو و استرداد</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="cancel-info">
+                <h4>نکات مهم</h4>
+                <ul class="info-list">
+                    <li>فقط سفارشات در حالت <strong>در انتظار پرداخت</strong>، <strong>پرداخت شده</strong>، <strong>در حال آماده‌سازی</strong> و <strong>ارسال شده</strong> قابل لغو هستند.</li>
+                    <li> سفارشات تحویل داده شده قابل لغو نیستند (به جای آن می‌توانید درخواست مرجوعی بدهید).</li>
+                    <li>مبلغ استرداد به والت شما اضافه شده و قابل استفاده در خریدهای بعدی است.</li>
+                    <li>هر سفارش فقط یک‌بار قابل لغو است.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block extra_css %}
+<style>
+.cancel-card{ background:#fffbf6; border:2px solid #15803D; border-radius:16px; padding:22px; margin-bottom:18px; }
+.cancel-card h3{ margin-top:0; color:#15803D; font-size:1.1rem; }
+.refund-calc{ display:grid; gap:8px; margin-top:10px; font-size:0.95rem; }
+.calc-row{ display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #efe9e0; color:#4a443f; }
+.calc-row.total{ border-top:2px solid #15803D; border-bottom:none; font-weight:700; color:#15803D; font-size:1.05rem; margin-top:8px; padding-top:10px; }
+.pct{ color:#15803D; font-weight:700; }
+.refund-amount{ color:#15803D; font-weight:800; }
+.cancel-hint{ color:#7a6f66; font-size:0.9rem; margin-top:8px; }
+.cancel-info{ background:#f7f3ee; border-radius:12px; padding:16px; }
+.cancel-info h4{ margin-top:0; color:#5c544f; font-size:0.95rem; }
+.info-list{ margin:8px 0 0; padding-right:18px; color:#4a443f; font-size:0.9rem; }
+.info-list li{ margin-bottom:6px; }
+.cancel-form .btn-danger{ background:#b91c1c; border:none; color:#fff; }
+.cancel-form .btn-danger:hover{ background:#991b1b; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}سابقه سفارشات - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h1 class="section-title">سابقه سفارشات من</h1>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به محصولات</a>
+        </div>
+
+        {% if orders %}
+        <div class="orders-table-wrap" style="overflow-x:auto;">
+            <table class="orders-table">
+                <thead>
+                    <tr>
+                        <th>شماره سفارش</th>
+                        <th style="text-align:center;">تاریخ</th>
+                        <th style="text-align:center;">مبلغ کل</th>
+                        <th style="text-align:center;">وضعیت سفارش</th>
+                        <th style="text-align:center;">وضعیت پرداخت</th>
+                        <th style="text-align:center;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td><strong>{{ order.order_number }}</strong></td>
+                        <td style="text-align:center;">{{ order.created_at|persian_date_long }}</td>
+                        <td style="text-align:center; font-weight:700;">{{ order.total_amount|persian_number }} تومان</td>
+                        <td style="text-align:center;">
+                            <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+                        </td>
+                        <td style="text-align:center;">
+                            <span class="status-badge status-{{ order.payment_status }}">{{ order.get_payment_status_display }}</span>
+                        </td>
+                        <td style="text-align:center;">
+                            <a href="{% url 'orders:order_detail' order.id %}" class="btn-ghost">مشاهده</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-cart reveal" style="text-align:center;">
+            <i class="fa-regular fa-face-sad-tear"></i>
+            <h2>هیچ سفارشی ثبت نشده است</h2>
+            <p>شما هنوز سفارشی در تاتلی دانه ثبت نکرده‌اید.</p>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-primary btn-large">مشاهده محصولات</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% block extra_css %}
+<style>
+html.dark-mode .section-title{ color:var(--td-text)!important; }
+html.dark-mode .orders-table{ background:var(--td-bg-card)!important; }
+html.dark-mode .orders-table th, html.dark-mode .orders-table td{ background:var(--td-bg-card)!important; border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .status-badge{ color:var(--td-text-body)!important; }
+html.dark-mode .btn-ghost{ color:var(--td-primary)!important; }
+html.dark-mode .empty-cart{ color:var(--td-text-body)!important; }
+html.dark-mode .empty-cart h2{ color:var(--td-text)!important; }
+html.dark-mode .empty-cart p{ color:var(--td-text-muted)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

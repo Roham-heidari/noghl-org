@@ -1,0 +1,36 @@
+{% load static %}
+<nav class="profile-menu" aria-label="منوی حساب کاربری">
+    <h4 class="menu-title">منوی حساب کاربری</h4>
+    <ul class="menu-list">
+        <li>
+            <a href="{% url 'account:profile' %}" class="menu-link {% if active_profile_tab == 'personal' %}active{% endif %}">
+                <i class="fa-regular fa-user"></i>
+                <span>مشخصات کاربری</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'account:edit_profile' %}" class="menu-link {% if active_profile_tab == 'edit' %}active{% endif %}">
+                <i class="fa-regular fa-pen-to-square"></i>
+                <span>ویرایش پروفایل</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'account:change_password' %}" class="menu-link {% if active_profile_tab == 'password' %}active{% endif %}">
+                <i class="fa-regular fa-key"></i>
+                <span>تغییر رمز عبور</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'wallet:wallet_detail' %}" class="menu-link {% if active_profile_tab == 'wallet' %}active{% endif %}">
+                <i class="fa-solid fa-wallet"></i>
+                <span>والت و موجودی</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'wallet:return_tracking_list' %}" class="menu-link {% if active_profile_tab == 'returns' %}active{% endif %}">
+                <i class="fa-solid fa-undo"></i>
+                <span>مرجوعی‌ها</span>
+            </a>
+        </li>
+    </ul>
+</nav>

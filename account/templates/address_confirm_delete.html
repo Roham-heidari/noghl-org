@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}حذف آدرس - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h1 class="section-title">حذف آدرس</h1>
+            <a href="{% url 'account:address_list' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست آدرس‌ها</a>
+        </div>
+
+        <div class="auth-card reveal">
+            <h2>تأیید حذف آدرس</h2>
+            <p>آیا مطمئن هستید که می‌خواهید آدرس «{{ address.title }}» را حذف کنید؟ این عمل غیرقابل بازگشت است.</p>
+            <form method="post" action="{% url 'account:address_delete' address.pk %}" class="auth-form">
+                {% csrf_token %}
+                <div class="form-actions mt-30">
+                    <button type="submit" class="btn btn-danger btn-block">بله، حذف شود</button>
+                    <a href="{% url 'account:address_list' %}" class="btn btn-outline btn-block mt-10">لغو</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock content %}

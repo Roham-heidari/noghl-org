@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}ردیابی مرجوعی #{{ rr.pk }} - تاتلی دانه{% endblock title %}
+
+{% block extra_css %}
+<style>
+.status-badge{ display:inline-block; padding:3px 10px; border-radius:12px; font-size:0.82rem; font-weight:700; }
+.status-completed{ background:#dcfce7; color:#166534; }
+.status-rejected{ background:#fee2e2; color:#991b1b; }
+.status-pending{ background:#fef3c7; color:#92400e; }
+.status-approved{ background:#dbeafe; color:#1e40af; }
+.step-item{ position:relative; }
+.step-label{ white-space:nowrap; }
+.lightbox-item img{ cursor:pointer; }
+.detail-card{ border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff; }
+.zoom-img{ cursor:zoom-in; border-radius:6px; transition:transform 0.2s; }
+.zoom-img:hover{ transform:scale(1.03); }
+html.dark-mode .return-header-wrap{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text)!important; }
+html.dark-mode .return-header-wrap h1{ color:var(--td-primary)!important; }
+html.dark-mode .status-badge{ color:var(--td-text-body)!important; }
+html.dark-mode .detail-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .detail-card > div:first-child{ color:var(--td-text-muted)!important; }
+html.dark-mode .detail-card > div:last-child{ color:var(--td-text)!important; }
+html.dark-mode .step-circle{ background:var(--td-input-bg)!important; border-color:var(--td-border-light)!important; color:var(--td-text-body)!important; }
+html.dark-mode .step-line{ background:var(--td-border-light)!important; }
+html.dark-mode .step-label{ color:var(--td-text-muted)!important; }
+html.dark-mode .pickup-card, html.dark-mode .inspection-card, html.dark-mode .returned-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .history-list{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; }
+html.dark-mode .history-item{ border-bottom-color:var(--td-border-light)!important; color:var(--td-text-body)!important; }
+html.dark-mode .history-item span{ color:var(--td-text-body)!important; }
+html.dark-mode .history-item span:first-child{ color:var(--td-text)!important; }
+html.dark-mode .image-gallery .lightbox-item{ border-color:var(--td-border-light)!important; }
+html.dark-mode .return-lightbox{ background:rgba(0,0,0,0.85)!important; }
+html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255,255,255,0.15)!important; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container" style="max-width:860px; margin:0 auto;">
+
+        <a href="{% url 'wallet:return_tracking_list' %}" class="btn btn-sm btn-outline mb-20 d-inline-block"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست مرجوعی‌ها</a>
+
+        <!-- Header -->
+        <div class="return-header-wrap reveal" style="border:2px solid #15803D; border-radius:16px; padding:18px 20px; background:#fffbf6; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <h1 style="margin:0 0 4px; color:#15803D;">درخواست مرجوعی #{{ rr.pk }}</h1>
+                    <div style="color:#5c544f; font-size:0.9rem;"> سفارش {{ rr.order.order_number }} · {{ rr.order_item.product_title }}</div>
+                </div>
+                <span class="status-badge status-{{ rr.status }}" style="font-size:0.95rem; padding:6px 12px;">{{ rr.get_status_display }}</span>
+            </div>
+        </div>
+
+        <!-- Stepper timeline -->
+        <div class="reveal" style="margin-bottom:20px;">
+            <h3 class="section-title-sm">پیشرفت درخواست</h3>
+            <div class="return-stepper" style="position:relative; display:flex; align-items:flex-end; gap:14px; padding-bottom:24px;">
+                {% for step_code, step_label in status_steps %}
+                {% with rr.status as current %}
+                <div class="step-item" style="flex:1; text-align:center; position:relative;">
+                    <div class="step-circle" style="width:30px; height:30px; border-radius:50%; border:2px solid {% if forloop.counter0 <= step_index %}#15803D{% else %}#d4c6b0{% endif %}; background:{% if forloop.counter0 <= step_index %}#15803D{% else %}#efe9e0{% endif %}; color:{% if forloop.counter0 <= step_index %}#fff{% else %}#9ca3af{% endif %}; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:0.85rem; margin:0 auto 6px; position:relative; z-index:2;">
+                        {% if forloop.counter0 < step_index %}<i class="fa-solid fa-check" style="font-size:0.7rem;"></i>{% elif forloop.counter0 == step_index %}<i class="fa-solid fa-circle" style="font-size:0.7rem; opacity:0.9;"></i>{% else %}{{ forloop.counter }}{% endif %}
+                    </div>
+                    <div class="step-label" style="font-size:0.78rem; color:{% if forloop.counter0 <= step_index %}#15803D{% else %}#9ca3af{% endif %}; font-weight:600;">{{ step_label }}</div>
+                </div>
+                {% if not forloop.last %}
+                <div class="step-line" style="flex:1; height:2px; background:#d4c6b0; margin:0 6px; align-self:center; position:relative; z-index:1;"></div>
+                {% endif %}
+                {% endwith %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Details grid -->
+        <div class="return-details-grid reveal" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-bottom:20px;">
+            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+                <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">دلیل مرجوعی</div>
+                <div style="color:#4a443f; font-weight:600;">{{ rr.get_reason_display }}</div>
+            </div>
+            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+                <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">آدرس دریافت</div>
+                <div style="color:#4a443f; font-size:0.92rem;">{{ rr.pickup_address }}</div>
+            </div>
+            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+                <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">تلفن تماس</div>
+                <div style="color:#4a443f; font-weight:600;">{{ rr.pickup_phone }}</div>
+            </div>
+            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+                <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">مبلغ استرداد</div>
+                <div style="color:#4a443f; font-weight:700;">{{ rr.refund_amount|persian_number }} تومان</div>
+            </div>
+        </div>
+
+        <!-- Customer-submitted images (with zoom) -->
+        {% if images %}
+        <div class="reveal" style="margin-bottom:20px;">
+            <h3 class="section-title-sm">تصاویر ارسال‌شده توسط مشتری</h3>
+            <div class="image-gallery" style="display:flex; gap:10px; flex-wrap:wrap;">
+                {% for img in images %}
+                <div class="lightbox-item" style="position:relative; width:110px; height:110px; border-radius:10px; overflow:hidden; border:1px solid #d4c6b0;">
+                    <img src="{{ img.image.url }}" class="zoom-img" data-src="{{ img.image.url }}" style="width:100%; height:100%; object-fit:cover; display:block;">
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Manager message to customer -->
+        {% if rr.customer_message %}
+        <div class="reveal" style="margin-bottom:20px;">
+            <div style="border:2px solid #15803D; border-radius:14px; padding:18px; background:#f0f7ee;">
+                <h3 style="margin-top:0; color:#15803D; font-size:1rem; display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-message"></i> پیام مدیر</h3>
+                <div style="color:#1e40af; font-size:0.95rem; white-space:pre-wrap;">{{ rr.customer_message }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Courier pickup info -->
+        {% if pickup %}
+        <div class="pickup-card reveal" style="border:1px solid #e7dccf; border-radius:14px; padding:18px; background:#fff; margin-bottom:20px;">
+            <h3 style="margin-top:0; color:#15803D; font-size:1rem;">اطلاعات دریافت (کورییه)</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; font-size:0.92rem; color:#4a443f;">
+                <div><strong>نام کورییه:</strong> {{ pickup.courier_name|default:'تخصیص نشده' }}</div>
+                <div><strong>تلفن کورییه:</strong> {{ pickup.courier_phone|default:'-' }}</div>
+                <div><strong>تاریخ دریافت:</strong> {{ pickup.pickup_date|default:'-' }}</div>
+                <div><strong>ساعت:</strong> {{ pickup.pickup_time|default:'-' }}</div>
+                <div><strong>وضعیت دریافت:</strong> <span class="status-badge status-{{ pickup.status }}">{{ pickup.get_status_display }}</span></div>
+                {% if pickup.failed_reason %}
+                <div style="grid-column:1/-1; color:#b91c1c; font-size:0.9rem;"><strong>دلیل شکست:</strong> {{ pickup.failed_reason }}</div>
+                {% endif %}
+                {% if pickup.instructions %}
+                <div style="grid-column:1/-1; font-size:0.9rem;"><strong>دستورالعمل:</strong> {{ pickup.instructions }}</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Inspection -->
+        {% if inspection %}
+        <div class="inspection-card reveal" style="border:1px solid #e7dccf; border-radius:14px; padding:18px; background:#fff; margin-bottom:20px;">
+            <h3 style="margin-top:0; color:#15803D; font-size:1rem;">نتیجه بازبینی نهایی</h3>
+            <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+                <span class="status-badge status-{% if inspection.result == 'approved' %}completed{% else %}rejected{% endif %}">{{ inspection.get_result_display }}</span>
+                <span style="font-size:0.85rem; color:#7a6f66;">بازرسی‌کنندہ: {{ inspection.inspector.get_full_name }}</span>
+            </div>
+            <div style="color:#4a443f; font-size:0.92rem; white-space:pre-wrap;">{{ inspection.notes }}</div>
+            <div style="color:#7a6f66; font-size:0.85rem; margin-top:6px;">تاریخ: {{ inspection.inspection_date|persian_date_long }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Returned product (final) -->
+        {% if returned_product %}
+        <div class="returned-card reveal" style="border:1px solid #e7dccf; border-radius:14px; padding:18px; background:#fbfaf7; margin-bottom:20px;">
+            <h3 style="margin-top:0; color:#15803D; font-size:1rem;">محصول مرجوعی نهایی</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; font-size:0.92rem; color:#4a443f;">
+                <div><strong>محصول:</strong> {{ returned_product.product_title }}</div>
+                <div><strong>تعداد:</strong> {{ returned_product.quantity }}</div>
+                <div><strong>حالت فیزیکی:</strong> <span class="status-badge status-{{ returned_product.condition }}">{{ returned_product.get_condition_display }}</span></div>
+                <div><strong>قابل فروش دوباره:</strong> {% if returned_product.resalable %}<span style="color:#15803D;">بله</span>{% else %}خیر{% endif %}</div>
+                <div><strong>بازگشت به انبار:</strong> {% if returned_product.restocked %}<span style="color:#15803D;">بله</span>{% else %}خیر{% endif %}</div>
+                <div><strong>مبلغ استرداد:</strong> {{ returned_product.refund_amount|persian_number }} تومان</div>
+            </div>
+            {% if returned_product.condition_notes %}
+            <div style="color:#4a443f; font-size:0.9rem; margin-top:8px; white-space:pre-wrap;">{{ returned_product.condition_notes }}</div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Status history (customer sees every change) -->
+        {% if history %}
+        <div class="history-wrap reveal" style="margin-bottom:20px;">
+            <h3 class="section-title-sm">سابقه تغییرات وضعیت</h3>
+            <div class="history-list" style="border:1px solid #e7dccf; border-radius:12px; overflow:hidden;">
+                {% for h in history %}
+                <div class="history-item" style="padding:10px 14px; border-bottom:1px solid #efe9e0; font-size:0.9rem; color:#4a443f; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+                    <span style="font-weight:600;">{{ h.get_to_status_display }}</span>
+                    {% if h.changed_by.get_full_name != '—' %}
+                    <span style="font-size:0.82rem; color:#7a6f66;">توسط: {{ h.changed_by.get_full_name }}</span>
+                    {% endif %}
+                    {% if h.note and h.note != '—' %}
+                    <span style="font-size:0.82rem; color:#15803D; white-space:pre-wrap;">{{ h.note }}</span>
+                    {% endif %}
+                    <span style="color:#7a6f66;">{{ h.created_at|persian_date_long }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+(function(){
+    const lightbox = document.createElement('div');
+    lightbox.className = 'return-lightbox';
+    lightbox.innerHTML = '<button class="return-lightbox-close" onclick="this.parentElement.classList.remove(\'open\')">&times;</button><img id="returnLightboxImg" src="" alt="">';
+    document.body.appendChild(lightbox);
+
+    const lightboxImg = document.getElementById('returnLightboxImg');
+
+    document.querySelectorAll('.zoom-img').forEach(function(img){
+        img.addEventListener('click', function(){
+            lightboxImg.src = this.getAttribute('data-src') || this.src;
+            lightbox.classList.add('open');
+        });
+    });
+
+    lightbox.addEventListener('click', function(e){
+        if(e.target === lightbox) lightbox.classList.remove('open');
+    });
+
+    document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape' && lightbox.classList.contains('open')) lightbox.classList.remove('open');
+    });
+})();
+</script>
+{% endblock extra_js %}

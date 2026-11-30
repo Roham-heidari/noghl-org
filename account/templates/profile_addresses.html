@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}آدرس‌ها - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<div class="profile-shell">
+    {% include '_profile_menu.html' %}
+
+    <div class="profile-content">
+        <div class="section-header with-btn">
+            <h1 class="section-title">آدرس‌ها</h1>
+            <a href="{% url 'account:address_add' %}" class="btn btn-sm btn-primary">افزودن آدرس جدید</a>
+        </div>
+
+        <div class="profile-card">
+            <h3>آدرس‌های شما</h3>
+            {% if addresses %}
+            <ul class="address-list">
+                {% for addr in addresses %}
+                <li class="address-item {% if addr.is_default %}default{% endif %}">
+                    <div>
+                        <strong>{{ addr.title }}</strong> {% if addr.is_default %}<span class="badge-default">پیش‌فرض</span>{% endif %}
+                        <br>{{ addr.recipient }} — {{ addr.phone }}
+                        <br>{{ addr.address }}, {{ addr.city }} — کد پستی: {{ addr.postal_code }}
+                    </div>
+                    <div class="address-actions">
+                        <a href="{% url 'account:address_edit' addr.pk %}" class="btn-ghost">ویرایش</a>
+                        <a href="{% url 'account:address_delete' addr.pk %}" class="btn-ghost btn-delete" onclick="return confirm('آیا از حذف این آدرس مطمئن هستید؟')">حذف</a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-msg">هیچ آدرسی ثبت نشده است.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% block extra_css %}
+<style>
+html.dark-mode .section-title{ color:var(--td-text)!important; }
+html.dark-mode .badge-default{ background:var(--td-bg-soft)!important; color:var(--td-text)!important; border-color:var(--td-border-light)!important; }
+html.dark-mode .address-item{ background:var(--td-bg-card)!important; border-color:var(--td-border-light)!important; color:var(--td-text-body)!important; }
+html.dark-mode .empty-msg{ color:var(--td-text-body)!important; }
+html.dark-mode .btn-ghost{ color:var(--td-primary)!important; }
+html.dark-mode .btn-delete{ color:#fca5a5!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

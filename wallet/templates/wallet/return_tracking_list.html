@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}مرجوعی‌های من - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+
+        <div class="section-header with-btn" style="margin-bottom:16px;">
+            <h1 class="section-title">مرجوعی‌های من</h1>
+            <a href="{% url 'orders:order_list' %}" class="btn btn-sm btn-outline">سابقه سفارشات</a>
+        </div>
+
+        {% if returns %}
+        <div class="returns-table-wrap reveal">
+            <table class="orders-table returns-table">
+                <thead>
+                    <tr>
+                        <th>سفارش</th>
+                        <th style="text-align:center;">محصول</th>
+                        <th style="text-align:center;">دلیل</th>
+                        <th style="text-align:center;">وضعیت</th>
+                        <th style="text-align:center;">مبلغ استرداد</th>
+                        <th>تاریخ درخواست</th>
+                        <th style="text-align:center;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rr in returns %}
+                    <tr>
+                        <td>{{ rr.order.order_number }}</td>
+                        <td style="text-align:center;">{{ rr.order_item.product_title }}</td>
+                        <td style="text-align:center;">{{ rr.get_reason_display }}</td>
+                        <td style="text-align:center;"><span class="status-badge status-{{ rr.status }}">{{ rr.get_status_display }}</span></td>
+                        <td style="text-align:center;">
+                            {% if rr.refund_amount %}<span class="refund-amt">{{ rr.refund_amount|persian_number }}</span> تومان{% else %}-{% endif %}
+                        </td>
+                        <td>{{ rr.created_at|persian_date_long }}</td>
+                        <td style="text-align:center;">
+                            <a href="{% url 'wallet:return_tracking_detail' pk=rr.pk %}" class="btn btn-sm btn-outline">مشاهده</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state reveal" style="text-align:center; padding:40px; color:#7a6f66;">
+            <i class="fa-regular fa-file-invoice" style="font-size:2.5rem; margin-bottom:10px; opacity:0.5;"></i>
+            <p>هنوز درخواست مرجوعی ندارید.</p>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+
+{% block extra_css %}
+<style>
+.returns-table{ width:100%; border-collapse:collapse; }
+.returns-table th{ text-align:right; background:#f7f3ee; color:#5c544f; padding:10px 12px; border-bottom:2px solid #e7dccf; font-size:0.9rem; }
+.returns-table td{ padding:10px 12px; border-bottom:1px solid #efe9e0; color:#4a443f; font-size:0.92rem; }
+.returns-table tr:last-child td{ border-bottom:none; }
+.refund-amt{ color:#15803D; font-weight:700; }
+.empty-state{ background:#fbfaf7; border:1px dashed #d4c6b0; border-radius:14px; }
+html.dark-mode .returns-table{ background:var(--td-bg-card)!important; }
+html.dark-mode .returns-table th{ background:var(--td-bg-soft)!important; color:var(--td-text-muted)!important; border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .returns-table td{ color:var(--td-text-body)!important; border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .refund-amt{ color:var(--td-primary)!important; }
+html.dark-mode .empty-state{ background:var(--td-bg-soft)!important; border-color:var(--td-border-light)!important; color:var(--td-text-muted)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

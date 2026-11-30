@@ -1,0 +1,119 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}مدیریت مشتریان{% endblock title %}
+{% block page_title %}مدیریت مشتریان{% endblock page_title %}
+{% block breadcrumb_item %}مشتریان{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-filter-bar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 18px;
+        background: rgba(255,255,255,0.5);
+        padding: 16px 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.5);
+    }
+    .mg-filter-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #7a6f66;
+    }
+    .mg-input {
+        padding: 8px 14px;
+        border: 1px solid #d4c6b0;
+        border-radius: 10px;
+        background: #fff;
+        font-family: inherit;
+        font-size: 0.88rem;
+        color: #3d342e;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>مدیریت مشتریان</h2>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-filter-bar">
+    <form method="get">
+        <span class="mg-filter-label">جستجو:</span>
+        <input type="text" name="q" value="{{ q }}" class="mg-input" placeholder="نام، ایمیل، تلفن...">
+        <button type="submit" class="mg-btn mg-btn-primary mg-btn-sm">جستجو</button>
+        <a href="{% url 'management:customer_list' %}" class="mg-btn mg-btn-ghost mg-btn-sm">پاک کردن</a>
+    </form>
+</div>
+
+<div class="mg-card">
+    <div class="mg-card-body" style="padding:0;">
+        {% if customers %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>مشتری</th>
+                    <th style="width:140px;">ایمیل</th>
+                    <th style="width:120px;">تلفن</th>
+                    <th style="width:120px;">تعداد سفارش</th>
+                    <th style="width:140px;">مجموع خرید</th>
+                    <th style="width:140px;">تاریخ ثبت‌نام</th>
+                    <th style="width:140px;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <strong>{{ customer.get_full_name }}</strong><br>
+                        <span style="font-size:0.82rem;color:#7a6f66;">#{ customer.id }}</span>
+                    </td>
+                    <td>{{ customer.email }}</td>
+                    <td>{{ customer.phone }}</td>
+                    <td>{{ customer.order_count }}</td>
+                    <td>{{ customer.total_spent|default:0|intcomma }} تومان</td>
+                    <td>{{ customer.date_join|date:"Y/m/d" }}</td>
+                    <td>
+                        <a href="{% url 'management:customer_detail' customer.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm">نمایش</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:36px 24px;">
+            <i class="fa-regular fa-users"></i>
+            <h3>هیچ مشتری یافت نشد</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mg-pagination">
+    {% if customers.has_previous %}
+        <a href="?page={{ customers.previous_page_number }}">قبلی</a>
+    {% endif %}
+    <span class="current">{{ customers.number }} از {{ customers.paginator.num_pages }}</span>
+    {% if customers.has_next %}
+        <a href="?page={{ customers.next_page_number }}">بعدی</a>
+    {% endif %}
+</div>
+{% endblock content %}

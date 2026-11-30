@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}سبد خرید - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h1 class="section-title">سبد خرید</h1>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به محصولات</a>
+        </div>
+
+        {% if items %}
+        <div class="cart-table-wrap" style="overflow-x:auto;">
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th style="width:30%;">محصول</th>
+                        <th style="width:20%; text-align:center;">قیمت واحد</th>
+                        <th style="width:15%; text-align:center;">تعداد</th>
+                        <th style="width:20%; text-align:center;">جمع</th>
+                        <th style="width:15%; text-align:center;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <div class="cart-item-row">
+                                {% if item.product.image %}
+                                <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}" class="cart-item-img">
+                                {% else %}
+                                <div class="cart-item-img" style="background:#f3e8d4;display:flex;align-items:center;justify-content:center;color:#b45309;font-size:1.5rem;"><i class="fa-solid fa-candy-cane"></i></div>
+                                {% endif %}
+                                <div>
+                                    <div class="cart-item-name">{{ item.product.title }}</div>
+                                    <span class="cart-item-brand">{{ item.product.category.title }}</span>
+                                    {% if item.weight_variant %}
+                                    <span class="cart-item-weight" style="font-size:0.8rem; color:#7a6f6d; display:block; margin-top:4px;">وزن: {{ item.weight_variant.weight_grams|persian_number }} گرم</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td style="text-align:center; font-weight:700;">{{ item.unit_price|persian_number }} تومان</td>
+                        <td style="text-align:center;">
+                            <form action="{% url 'orders:cart_update' item.id %}" method="post" class="cart-qty-form">
+                                {% csrf_token %}
+                                <button type="button" class="qty-btn minus" style="width:30px;height:30px;font-size:1rem;" onclick="this.parentElement.querySelector('input[type=number]').stepDown(); this.parentElement.querySelector('input[type=number]').dispatchEvent(new Event('change'));">−</button>
+                                <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="qty-input" onchange="this.form.submit()">
+                                <button type="button" class="qty-btn plus" style="width:30px;height:30px;font-size:1rem;" onclick="this.parentElement.querySelector('input[type=number]').stepUp(); this.parentElement.querySelector('input[type=number]').dispatchEvent(new Event('change'));">+</button>
+                            </form>
+                        </td>
+                        <td style="text-align:center; font-weight:700;">{{ item.line_total|persian_number }} تومان</td>
+                        <td style="text-align:center;">
+                            <form action="{% url 'orders:cart_remove' item.id %}" method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-ghost" onclick="return confirm('آیا از حذف این محصول مطمئن هستید؟')"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="cart-summary">
+            <div class="cart-summary-row">
+                <span>تعداد اقلام:</span>
+                <span>{{ cart.item_count|persian_number }}</span>
+            </div>
+            <div class="cart-summary-row">
+                <span>جمع موقت:</span>
+                <span>{{ cart.subtotal|persian_number }} تومان</span>
+            </div>
+            {% if cart.subtotal > 0 %}
+            <div class="cart-summary-row">
+                <span>هزینه ارسال:</span>
+                <span>{% if cart.subtotal >= 500000 %}رایگان{% else %}۴۵,۰۰۰ تومان{% endif %}</span>
+            </div>
+            {% endif %}
+            <div class="cart-summary-row total">
+                <span>مبلغ نهایی:</span>
+                <span>{% if cart.subtotal >= 500000 %}{{ cart.subtotal|persian_number }}{% else %}{{ cart.subtotal|add:45000|persian_number }}{% endif %} تومان</span>
+            </div>
+            <a href="{% url 'orders:checkout' %}" class="btn btn-primary btn-block mt-20">پرداخت و تکمیل سفارش</a>
+        </div>
+        {% else %}
+        <div class="empty-cart reveal">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <h2>سبد خرید شما خالی است</h2>
+            <p>هنوز هیچ محصولی به سبد خرید اضافه نشده است.</p>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-primary btn-large">مشاهده محصولات</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% block extra_css %}
+<style>
+html.dark-mode .section-title{ color:var(--td-text)!important; }
+html.dark-mode .cart-table{ background:var(--td-bg-card)!important; }
+html.dark-mode .cart-table th, html.dark-mode .cart-table td{ color:var(--td-text-body)!important; border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .cart-item-img[style*="background:#f3e8d4"]{ background:#374151!important; color:#fbbf24!important; }
+html.dark-mode .cart-item-name{ color:var(--td-text)!important; }
+html.dark-mode .cart-item-brand{ color:var(--td-text-muted)!important; }
+html.dark-mode .cart-item-weight{ color:var(--td-text-muted)!important; }
+html.dark-mode .qty-btn{ background:var(--td-bg-soft)!important; border-color:var(--td-border-light)!important; color:var(--td-text-body)!important; }
+html.dark-mode .qty-input{ background:var(--td-input-bg)!important; border-color:var(--td-input-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .btn-ghost{ color:var(--td-primary)!important; }
+html.dark-mode .cart-summary{ color:var(--td-text-body)!important; }
+html.dark-mode .cart-summary-row span{ color:var(--td-text-body)!important; }
+html.dark-mode .cart-summary-row.total span{ color:var(--td-text)!important; font-weight:700; }
+html.dark-mode .empty-cart{ color:var(--td-text-body)!important; }
+html.dark-mode .empty-cart h2{ color:var(--td-text)!important; }
+html.dark-mode .empty-cart p{ color:var(--td-text-muted)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

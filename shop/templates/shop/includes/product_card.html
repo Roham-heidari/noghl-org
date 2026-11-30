@@ -1,0 +1,38 @@
+{% load persian %}
+<div class="product-card reveal" style="animation-delay: var(--card-delay, 0s);">
+    <div class="product-image">
+        {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+        {% else %}
+            <div class="product-placeholder">
+                <i class="fa-solid fa-candy-cane"></i>
+            </div>
+        {% endif %}
+        <div class="product-actions">
+            <a href="{% url 'shop:product_detail' slug=product.slug %}" class="icon-action" title="مشاهده محصول"><i class="fa-regular fa-eye"></i></a>
+            <form action="{% url 'orders:cart_add' %}" method="post" class="add-cart-form" style="display:inline;" data-id="{{ product.id }}">
+                {% csrf_token %}
+                <input type="hidden" name="product_id" value="{{ product.id }}">
+                <input type="hidden" name="quantity" value="1">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="icon-action add-to-cart" title="افزودن به سبد خرید" {% if not product.is_in_stock %}disabled{% endif %}><i class="fa-solid fa-cart-plus"></i></button>
+            </form>
+            <button class="icon-action wishlist" data-id="{{ product.id }}" title="لیست علاقه‌مندی"><i class="fa-regular fa-heart"></i></button>
+        </div>
+    </div>
+    <div class="product-info">
+        <span class="product-category">{{ product.category.title }}</span>
+        <h3 class="product-name">{{ product.title }}</h3>
+        <p class="product-short-desc" style="font-size:0.85rem; color:#7a6f66; line-height:1.4; margin-bottom:8px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">{{ product.short_description }}</p>
+        <div class="product-price">
+            <span class="current-price">{{ product.unit_price|persian_number }} تومان</span>
+        </div>
+        <div style="margin-top:8px; font-size:0.85rem;">
+            {% if product.is_in_stock %}
+            <span style="color:#166534; font-weight:600;">موجود در انبار</span>
+            {% else %}
+            <span style="color:#991b1b; font-weight:600;">ناموجود</span>
+            {% endif %}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}محصولات | فروشگاه{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{% url 'products' %}">فروشگاه</a>
+  <span>/</span>
+  <span>همه محصولات</span>
+</nav>
+
+<div class="main-container">
+  <button class="mobile-filter-btn" type="button" onclick="toggleSidebar()">فیلترها</button>
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="filter-section">
+      <div class="filter-title">دسته‌بندی</div>
+      <div class="filter-options">
+        <a href="{% url 'products' %}" class="filter-option">همه</a>
+        {% for cat in categories %}
+          <a href="{% url 'products' %}?category={{ cat.id }}" class="filter-option">{{ cat.title }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+
+  <section class="products-area">
+    <div class="products-header">
+      <div class="results-count">{{ all_pro|length }} کالا</div>
+    </div>
+
+    <div class="product-grid">
+      {% for product in all_pro %}
+        <article class="product-card">
+          <a href="{% url 'product_detail' product.slug %}">
+            <div class="product-img-wrap">
+              {% with first_image=product.images.first %}
+                {% if first_image %}
+                  <img src="{{ first_image.image.url }}" alt="{{ product.title }}">
+                {% else %}
+                  <div class="product-placeholder">بدون تصویر</div>
+                {% endif %}
+              {% endwith %}
+            </div>
+          </a>
+          <div class="product-body">
+            <h3 class="product-title">
+              <a href="{% url 'product_detail' product.slug %}">{{ product.title }}</a>
+            </h3>
+            <div class="product-brand">{{ product.brand }}</div>
+            <div class="product-rating">
+              <span class="stars">
+                {% if product.rate >= 4.5 %}★★★★★
+                {% elif product.rate >= 3.5 %}★★★★☆
+                {% elif product.rate >= 2.5 %}★★★☆☆
+                {% elif product.rate >= 1.5 %}★★☆☆☆
+                {% else %}★☆☆☆☆
+                {% endif %}
+              </span>
+              <span>({{ product.rate }})</span>
+            </div>
+            <div class="product-price-area">
+              <div class="price">{{ product.price|price_comma }} <span>تومان</span></div>
+              <div class="product-meta">
+                <span>{{ product.seller }}</span>
+                {% if product.counts > 0 %}
+                  <span class="stock-ok">موجود</span>
+                {% else %}
+                  <span class="stock-low">ناموجود</span>
+                {% endif %}
+              </div>
+              <form action="{% url 'cart_add' product.id %}" method="post" class="add-to-cart-form">
+                {% csrf_token %}
+                <button type="submit" class="add-to-cart-btn" {% if product.counts < 1 %}disabled{% endif %}>افزودن به سبد</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <h3>محصولی یافت نشد</h3>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<script>
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('show');
+  }
+</script>
+{% endblock %}

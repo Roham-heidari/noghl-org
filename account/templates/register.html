@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}عضویت در تاتلی دانه{% endblock title %}
+
+{% block content %}
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+<section class="auth-page reveal">
+
+
+
+    <div class="auth-card reveal">
+            <h2>عضویت جدید</h2>
+            <p class="auth-sub">اگر حساب کاربری دارید، <a href="{% url 'account:login' %}">اینجا وارد شوید</a>.</p>
+            <form method="post" action="{% url 'account:register' %}" class="auth-form" novalidate>
+                {% csrf_token %}
+                <div class="modern-input">
+                    <label>نام <span class="req">*</span></label>
+                    <input type="text" name="first_name" placeholder="نام" required autocomplete="given-name">
+                </div>
+                <div class="modern-input">
+                    <label>نام خانوادگی <span class="req">*</span></label>
+                    <input type="text" name="last_name" placeholder="نام خانوادگی" required autocomplete="family-name">
+                </div>
+                <div class="modern-input">
+                    <label>پست الکترونیک <span class="req">*</span></label>
+                    <input type="email" name="email" placeholder="ایمیل" required autocomplete="email">
+                </div>
+                <div class="modern-input">
+                    <label>شماره موبایل <span class="req">*</span></label>
+                    <input type="tel" name="phone" placeholder="۰۹۱۲۳۴۵۶۷۸۹" required autocomplete="tel" maxlength="11">
+                </div>
+                <div class="modern-input">
+                    <label>تاریخ تولد <span class="req">*</span></label>
+                    <input type="date" name="birthday" required autocomplete="bday">
+                </div>
+                <div class="modern-input">
+                    <label>رمز عبور <span class="req">*</span></label>
+                    <input type="password" name="password1" placeholder="رمز عبور" required>
+                    <span class="field-hint">حداقل ۸ کاراکتر، شامل یک عدد و یک حرف کوچک</span>
+                </div>
+                <div class="modern-input">
+                    <label>تکرار رمز عبور <span class="req">*</span></label>
+                    <input type="password" name="password2" placeholder="تکرار رمز عبور" required>
+                </div>
+                <div class="form-actions mt-30">
+                    <button type="submit" class="btn btn-primary btn-large btn-block">ایجاد حساب کاربری</button>
+                </div>
+            </form>
+        </div>
+</section>
+{% endblock content %}

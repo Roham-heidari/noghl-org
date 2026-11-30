@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}تاتلی دانه | فروشگاه اینترنتی نقل، حلوا، باسلوق و عرقیات گیاهی{% endblock title %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero reveal">
+    <div class="hero-image">
+        <img src="{% static 'images/photo_2026-11-17_21-58-59.jpg' %}" alt="نقل و عرقیات گیاهی" class="hero-img">
+    </div>
+    <div class="hero-content">
+        <h1 class="hero-title">طعم اصیل شیرینی، در هر دانه نقل تاتلی!</h1>
+        <p class="hero-subtitle">با نقل‌های خوش‌طعم و باکیفیت تاتلی، لحظه‌های شیرین زندگی‌تان را خاص‌تر کنید؛ تجربه‌ای دلنشین از عطر، طعم و اصالت.</p>
+        <div class="hero-actions">
+            <a href="{% url 'shop:product_list' %}" class="btn btn-primary btn-large">مشاهده محصولات</a>
+            <a href="{% url 'home:about' %}" class="btn btn-outline btn-large">درباره ما</a>
+        </div>
+    </div>
+</section>
+
+<!-- Categories -->
+<section class="section-padding reveal" id="categories">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">دسته‌بندی‌های محصولات</h2>
+            <p class="section-subtitle">گروه‌بندی‌های اصلی فروشگاه تاتلی دانه</p>
+        </div>
+        <div class="category-grid">
+            {% for category in categories %}
+            <a href="{{ category.get_absolute_url }}" class="category-card reveal" aria-label="{{ category.title }}">
+                <div class="category-image">
+                    {% if category.slug == 'noghl' %}
+                        <img src="{% static 'images/catergory/noghl.jpeg' %}" alt="{{ category.title }}" class="category-img" loading="lazy">
+                    {% elif category.slug == 'halva' %}
+                        <img src="{% static 'images/catergory/halva.jpeg' %}" alt="{{ category.title }}" class="category-img" loading="lazy">
+                    {% elif category.slug == 'lokom' %}
+                        <img src="{% static 'images/catergory/Max_b_take_off_these_white.png' %}" alt="{{ category.title }}" class="category-img" loading="lazy">
+                    {% elif category.slug == 'araqiat' %}
+                        <img src="{% static 'images/catergory/عرقیات گیاهی.jpeg' %}" alt="{{ category.title }}" class="category-img" loading="lazy">
+                    {% else %}
+                        <div class="category-icon-fallback">
+                            {% if category.slug == 'noghl' %}<i class="fa-solid fa-candy-cane"></i>
+                            {% elif category.slug == 'halva' %}<i class="fa-solid fa-cookie-bite"></i>
+                            {% elif category.slug == 'basloogh' %}<i class="fa-solid fa-ice-cream"></i>
+                            {% else %}<i class="fa-solid fa-leaf"></i>{% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+                <h3 class="category-name">{{ category.title }}</h3>
+            </a>
+            {% empty %}
+            <p>دسته‌بندی‌ای ثبت نشده است.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured -->
+<section class="section-padding bg-light reveal" id="featured">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h2 class="section-title">محصولات ویژه</h2>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline">مشاهده همه</a>
+        </div>
+        <div class="product-grid">
+            {% for product in featured %}
+            {% include 'shop/includes/product_card.html' with product=product %}
+            {% empty %}
+            <p class="empty-msg">محصولی ثبت نشده است.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- New arrivals -->
+<section class="section-padding reveal" id="new">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h2 class="section-title">جدیدترین محصولات</h2>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline">مشاهده همه</a>
+        </div>
+        <div class="product-grid">
+            {% for product in new_arrivals %}
+            {% include 'shop/includes/product_card.html' with product=product %}
+            {% empty %}
+            <p class="empty-msg">محصولی ثبت نشده است.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Bestsellers -->
+<section class="section-padding bg-light reveal" id="bestsellers">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h2 class="section-title">پرفروش‌های ما</h2>
+            <a href="{% url 'shop:product_list' %}?sort=bestselling" class="btn btn-sm btn-outline">مشاهده همه</a>
+        </div>
+        <div class="product-grid">
+            {% for product in bestsellers %}
+            {% include 'shop/includes/product_card.html' with product=product %}
+            {% empty %}
+            <p class="empty-msg">محصولی ثبت نشده است.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+
+
+<!-- CTA -->
+<section class="cta-section reveal">
+    <div class="cta-content">
+        <h2 class="cta-title">آماده لذت بردن هستید؟</h2>
+        <p class="cta-text">سفارش سریع و ارسال در سریع‌ترین زمان به سراسر کشور</p>
+        <a href="{% url 'shop:product_list' %}" class="btn btn-primary btn-large">سفارش حالا</a>
+    </div>
+</section>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.product-card').forEach((card, index) => {
+            card.style.animationDelay = (index * 0.08) + 's';
+        });
+    });
+</script>
+{% endblock extra_js %}

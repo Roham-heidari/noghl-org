@@ -1,0 +1,151 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}مدیریت سفارشات{% endblock title %}
+{% block page_title %}مرکز مدیریت سفارشات{% endblock page_title %}
+{% block breadcrumb_item %}سفارشات{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-filter-bar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 18px;
+        background: rgba(255,255,255,0.5);
+        padding: 16px 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.5);
+    }
+    .mg-filter-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #7a6f66;
+    }
+    .mg-select, .mg-input {
+        padding: 8px 14px;
+        border: 1px solid #d4c6b0;
+        border-radius: 10px;
+        background: #fff;
+        font-family: inherit;
+        font-size: 0.88rem;
+        color: #3d342e;
+    }
+html.dark-mode .mg-filter-bar{ background:rgba(255,255,255,0.08)!important; border-color:rgba(255,255,255,0.12)!important; }
+html.dark-mode .mg-filter-label{ color:var(--td-text-muted)!important; }
+html.dark-mode .mg-select, html.dark-mode .mg-input{ background:var(--td-input-bg)!important; border-color:var(--td-input-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode span[style*="color:#7a6f66"]{ color:var(--td-text-muted)!important; }
+html.dark-mode div[style*="color:#3d342e"]{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-table th, html.dark-mode .mg-table td{ color:var(--td-text-body)!important; border-bottom-color:var(--td-border-light)!important; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>مدیریت سفارشات</h2>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="mg-filter-bar">
+    <form method="get">
+        <span class="mg-filter-label">جستجو:</span>
+        <input type="text" name="q" value="{{ q }}" class="mg-input" placeholder="شماره سفارش، نام، ایمیل، تلفن...">
+        <span class="mg-filter-label">وضعیت:</span>
+        <select name="status" class="mg-select">
+            <option value="">همه وضعیت‌ها</option>
+            {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <span class="mg-filter-label">پرداخت:</span>
+        <select name="payment" class="mg-select">
+            <option value="">همه وضعیت‌ها</option>
+            {% for code, label in payment_choices %}
+                <option value="{{ code }}" {% if payment_filter == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="mg-btn mg-btn-primary mg-btn-sm">اعمال فیلتر</button>
+        <a href="{% url 'management:order_list' %}" class="mg-btn mg-btn-ghost mg-btn-sm">پاک کردن</a>
+    </form>
+</div>
+
+<div class="mg-card">
+    <div class="mg-card-body" style="padding:0;">
+        {% if orders %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:120px;">شماره سفارش</th>
+                    <th>مشتری</th>
+                    <th style="width:170px;">محصولات و تعداد</th>
+                    <th style="width:120px;">مبلغ نهایی</th>
+                    <th style="width:100px;">پرداخت</th>
+                    <th style="width:130px;">وضعیت</th>
+                    <th style="width:130px;">تاریخ ثبت</th>
+                    <th style="width:140px;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><strong>{{ order.order_number }}</strong></td>
+                    <td>
+                        <strong>{{ order.first_name }} {{ order.last_name }}</strong><br>
+                        <span style="font-size:0.82rem;color:#7a6f66;">{{ order.phone }}</span>
+                    </td>
+                    <td>
+                        <div style="font-size:0.82rem; line-height:1.4; color:#3d342e;">
+                            {% for item in order.items.all %}
+                            {{ item.product_title }} × {{ item.quantity }}{% if not forloop.last %}, {% endif %}
+                            {% empty %}
+                            —
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>{{ order.total_amount|intcomma }} تومان</td>
+                    <td>
+                        <span class="mg-badge-pill mg-badge-{{ order.payment_status }}">{{ order.get_payment_status_display }}</span>
+                    </td>
+                    <td>
+                        <span class="mg-badge-pill mg-badge-{{ order.status|slugify }}">{{ order.get_status_display }}</span>
+                    </td>
+                    <td>{{ order.created_at|date:"Y/m/d H:i" }}</td>
+                    <td>
+                        <a href="{% url 'management:order_detail' order.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm">نمایش</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="mg-empty" style="padding:36px 24px;">
+            <i class="fa-regular fa-inbox"></i>
+            <h3>هیچ سفارشی یافت نشد</h3>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mg-pagination">
+    {% if orders.has_previous %}
+        <a href="?page={{ orders.previous_page_number }}">قبلی</a>
+    {% endif %}
+    <span class="current">{{ orders.number }} از {{ orders.paginator.num_pages }}</span>
+    {% if orders.has_next %}
+        <a href="?page={{ orders.next_page_number }}">بعدی</a>
+    {% endif %}
+</div>
+{% endblock content %}

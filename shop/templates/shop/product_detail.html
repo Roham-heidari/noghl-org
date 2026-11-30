@@ -1,0 +1,409 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}{{ product.title }} - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline mb-20 d-inline-block" style="margin-bottom:20px; display:inline-block;"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست محصولات</a>
+
+        <div class="product-detail-layout reveal">
+            <!-- Product Images -->
+            <div class="product-gallery">
+                <div class="main-image">
+                    {% if images.first %}
+                        <img id="mainImg" src="{{ images.first.image.url }}" alt="{{ product.title }}" data-zoom="{{ images.first.image.url }}">
+                    {% elif product.image %}
+                        <img id="mainImg" src="{{ product.image.url }}" alt="{{ product.title }}" data-zoom="{{ product.image.url }}">
+                    {% else %}
+                        <div class="product-placeholder big" style="width:100%;height:560px;display:flex;align-items:center;justify-content:center;background:#f3e8d4;"><i class="fa-solid fa-candy-cane" style="font-size:3rem;color:#b45309;"></i></div>
+                    {% endif %}
+                    <div class="zoom-lens" id="zoomLens"></div>
+                    <button class="zoom-btn" id="zoomBtn" title="بزرگنمایی تصویر"><i class="fa-solid fa-search-plus"></i></button>
+                </div>
+                <div class="thumb-list">
+                    {% for image in images %}
+                    <div class="thumb {% if forloop.first %}active{% endif %}" data-src="{{ image.image.url }}" style="background-image: url('{{ image.image.url }}');"></div>
+                    {% empty %}
+                    {% if product.image %}
+                    <div class="thumb active" data-src="{{ product.image.url }}" style="background-image: url('{{ product.image.url }}');"></div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                <p class="gallery-hint">کلیک برای بزرگنمایی • اسکرول روی تصویر برای زوم</p>
+            </div>
+
+            <!-- Lightbox / Zoom Modal -->
+            <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+                <button class="lightbox-close" id="lightboxClose" aria-label="بستن"><i class="fa-solid fa-times"></i></button>
+                <div class="lightbox-inner">
+                    <img id="lightboxImg" src="" alt="{{ product.title }}">
+                </div>
+                <button class="lightbox-prev" id="lightboxPrev" aria-label="تصویر قبلی"><i class="fa-solid fa-chevron-left"></i></button>
+                <button class="lightbox-next" id="lightboxNext" aria-label="تصویر بعدی"><i class="fa-solid fa-chevron-right"></i></button>
+                <div class="lightbox-thumbs" id="lightboxThumbs"></div>
+            </div>
+
+            <!-- Product Info -->
+            <div class="product-info-detail">
+                <div class="product-header">
+                    <span class="small">{{ product.category.title }}</span>
+                    {% if product.is_bestseller %}<span class="small" style="background:#fef3c7;color:#92400e;">پرفروش</span>{% endif %}
+                    {% if product.is_featured %}<span class="small" style="background:#dbeafe;color:#1e40af;">ویژه</span>{% endif %}
+                </div>
+                <h1 class="product-title">{{ product.title }}</h1>
+
+                <div class="product-rating">
+                    {% for i in "12345"|make_list %}
+                    {% if forloop.counter <= product.reviews.count|default:0 %}
+                    <i class="fa-solid fa-star" style="color:#D4A373;"></i>
+                    {% else %}
+                    <i class="fa-regular fa-star" style="color:#D4A373;"></i>
+                    {% endif %}
+                    {% endfor %}
+                    <span class="rating-text">({{ review_count }} نظر)</span>
+                </div>
+
+                <div class="product-price-detail">
+                    <span class="current-price" id="currentPrice">{{ product.unit_price|persian_number }} تومان</span>
+                </div>
+
+                {% if weight_variants %}
+                <div class="weight-variant-selector" style="margin:16px 0; padding:14px; background:#faf6f0; border:1px solid #e7dccf; border-radius:12px;">
+                    <label style="display:block; font-weight:700; color:#2d221d; margin-bottom:10px; font-size:0.95rem;">
+                        <i class="fa-solid fa-weight-scale" style="margin-right:6px;"></i> انتخاب وزن و قیمت:
+                    </label>
+                    <select name="weight_option" id="weightOptionSelect" style="width:100%; padding:10px; border:1px solid #d4c3b0; border-radius:8px; font-size:0.95rem; background:#fff; color:#2d221d;">
+                        <option value="">انتخاب وزن...</option>
+                        {% for variant in weight_variants %}
+                        <option value="{{ variant.id }}" data-weight="{{ variant.weight_grams }}" data-price="{{ variant.price_toman }}">
+                            {{ variant.weight_grams|persian_number }} گرم — {{ variant.price_toman|persian_number }} تومان
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <p class="weight-hint" style="margin-top:8px; font-size:0.85rem; color:#7a6f6d;"></p>
+                </div>
+                {% endif %}
+
+                <div class="stock-status {% if product.is_in_stock %}in-stock{% else %}out-of-stock{% endif %}">
+                    <i class="fa-solid fa-{% if product.is_in_stock %}check-circle{% else %}ban{% endif %}"></i>
+                    {% if product.is_in_stock %}موجود در انبار{% else %}ناموجود{% endif %}
+                </div>
+
+                <p class="product-short-desc">{{ product.short_description }}</p>
+
+                {% if product.is_in_stock %}
+                <form class="quantity-form" method="post" action="{% url 'orders:cart_add' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="product_id" value="{{ product.id }}">
+                    <input type="hidden" name="weight_option_id" id="weightOptionInput" value="">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <div class="qty-selector">
+                        <label>تعداد:</label>
+                        <button type="button" class="qty-btn minus" id="minusBtn">−</button>
+                        <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="qty-input" id="qtyInput">
+                        <button type="button" class="qty-btn plus" id="plusBtn">+</button>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-large btn-block">
+                        <i class="fa-solid fa-cart-plus"></i> افزودن به سبد خرید
+                    </button>
+                </form>
+                {% else %}
+                <button class="btn btn-ghost btn-block" disabled>ناموجود در انبار</button>
+                {% endif %}
+
+                <div class="product-meta">
+                    <p><strong>کد محصول:</strong> {{ product.id }}</p>
+                    <p><strong>دسته‌بندی:</strong> <a href="{{ product.category.get_absolute_url }}">{{ product.category.title }}</a></p>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div class="product-description reveal" style="margin-top: 40px;">
+            <h3>توضیحات محصول</h3>
+            <p>{{ product.description }}</p>
+        </div>
+
+        <!-- Related Products -->
+        <div class="related-products reveal" style="margin-top: 40px;">
+            <h3>محصولات مشابه</h3>
+            <div class="product-grid">
+                {% for product in related %}
+                {% include 'shop/includes/product_card.html' with product=product %}
+                {% empty %}
+                <p>محصولی مشابه یافت نشد.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Reviews -->
+        <div style="margin-top: 40px;">
+            <h3 style="font-size:1.25rem; color:#2d221d; margin-bottom:16px;">نظرات مشتریان</h3>
+            {% if reviews %}
+            <div style="display:flex; gap:16px; flex-wrap:wrap;">
+                {% for review in reviews %}
+                <div style="background:#fff; border:1px solid #e7dccf; border-radius:14px; padding:16px; min-width:260px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span style="font-weight:700; color:#2d221d; font-size:0.9rem;">{{ review.name }}</span>
+                        <div class="stars" style="font-size:0.9rem;">
+                            {% for i in "12345"|make_list %}
+                            {% if forloop.counter <= review.rating %}<i class="fa-solid fa-star" style="color:#D4A373;"></i>{% else %}<i class="fa-regular fa-star" style="color:#D4A373;"></i>{% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <p style="color:#5c4a3e; font-size:0.9rem; line-height:1.5;">{{ review.comment }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color:#7a6f6d;">هنوز نظری برای این محصول ثبت نشده است.</p>
+            {% endif %}
+        </div>
+
+        <!-- ثبت نظر جدید -->
+        <div class="product-reviews-add reveal" style="margin-top: 40px;">
+            <h3 style="font-size:1.25rem; color:#2d221d; margin-bottom:16px;">افزودن نظر شما</h3>
+            {% if user.is_authenticated %}
+            <form method="post" action="{% url 'shop:add_review' slug=product.slug %}" class="review-form">
+                {% csrf_token %}
+                <div style="margin-bottom:12px; direction:ltr;">
+                    <label style="display:block; font-weight:600; color:#2d221d; margin-bottom:6px;">امتیاز شما:</label>
+                    <div class="star-rating" style="display:inline-flex; gap:4px;">
+                        <input type="radio" name="rating" id="star1" value="1">
+                        <label for="star1" class="star">★</label>
+                        <input type="radio" name="rating" id="star2" value="2">
+                        <label for="star2" class="star">★</label>
+                        <input type="radio" name="rating" id="star3" value="3">
+                        <label for="star3" class="star">★</label>
+                        <input type="radio" name="rating" id="star4" value="4">
+                        <label for="star4" class="star">★</label>
+                        <input type="radio" name="rating" id="star5" value="5">
+                        <label for="star5" class="star">★</label>
+                    </div>
+                </div>
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-weight:600; color:#2d221d; margin-bottom:6px;">نظر شما:</label>
+                    <textarea name="comment" rows="4" placeholder="نظر خود را بنویسید..." style="width:100%; padding:10px; border:1px solid #e7dccf; border-radius:10px; resize:vertical;" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">ثبت نظر</button>
+            </form>
+            <script>
+                (function(){
+                    var inputs = document.querySelectorAll('.review-form .star-rating input');
+                    var labels = document.querySelectorAll('.review-form .star-rating label');
+                    function refresh(){
+                        labels.forEach(function(l){l.classList.remove('selected');});
+                        var checked = document.querySelector('.review-form .star-rating input:checked');
+                        if(checked){
+                            var idx = Array.prototype.indexOf.call(inputs, checked);
+                            for(var i=0;i<=idx;i++) labels[i].classList.add('selected');
+                        }
+                    }
+                    inputs.forEach(function(r){r.addEventListener('change', refresh);});
+                    refresh();
+                })();
+            </script>
+            {% else %}
+            <p style="color:#7a6f6d;">برای ثبت نظر <a href="{% url 'account:login' %}?next={{ request.path }}">وارد حساب کاربری خود شوید</a>.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    /* ---------- Quantity selector ---------- */
+    const minusBtn = document.getElementById('minusBtn');
+    const plusBtn = document.getElementById('plusBtn');
+    const qtyInput = document.getElementById('qtyInput');
+    if (minusBtn && plusBtn && qtyInput) {
+        const max = parseInt(qtyInput.max) || 1;
+        minusBtn.addEventListener('click', () => {
+            let v = parseInt(qtyInput.value) || 1;
+            if (v > 1) qtyInput.value = v - 1;
+        });
+        plusBtn.addEventListener('click', () => {
+            let v = parseInt(qtyInput.value) || 1;
+            if (v < max) qtyInput.value = v + 1;
+        });
+    }
+
+    /* ---------- Gallery: thumbnails + zoom ---------- */
+    (function(){
+        const mainImg = document.getElementById('mainImg');
+        const thumbs = document.querySelectorAll('.thumb');
+        const zoomLens = document.getElementById('zoomLens');
+        const zoomBtn = document.getElementById('zoomBtn');
+
+        if (!mainImg) return;
+
+        // Collect all image sources
+        const imageSrcs = Array.from(thumbs).map(t => t.getAttribute('data-src'));
+
+        // Thumbnail click → switch main image
+        thumbs.forEach((thumb, idx) => {
+            thumb.addEventListener('click', () => {
+                const src = thumb.getAttribute('data-src');
+                if (!src) return;
+                // Smooth cross-fade
+                mainImg.style.opacity = 0;
+                setTimeout(() => {
+                    mainImg.src = src;
+                    mainImg.setAttribute('data-zoom', src);
+                    mainImg.style.opacity = 1;
+                }, 150);
+                thumbs.forEach(t => t.classList.remove('active'));
+                thumb.classList.add('active');
+            });
+        });
+
+        // Hover zoom lens
+        const mainWrap = mainImg.closest('.main-image');
+        if (zoomLens && mainWrap) {
+            mainWrap.addEventListener('mousemove', e => {
+                const rect = mainImg.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                if (x < 0 || x > rect.width || y < 0 || y > rect.height) {
+                    zoomLens.style.display = 'none';
+                    return;
+                }
+                const lensSize = 150;
+                const bgX = -(x * 2 - lensSize / 2);
+                const bgY = -(y * 2 - lensSize / 2);
+                zoomLens.style.display = 'block';
+                zoomLens.style.left = (x - lensSize / 2) + 'px';
+                zoomLens.style.top = (y - lensSize / 2) + 'px';
+                zoomLens.style.backgroundImage = `url('${mainImg.getAttribute('data-zoom') || mainImg.src}')`;
+                zoomLens.style.backgroundSize = (rect.width * 2) + 'px ' + (rect.height * 2) + 'px';
+                zoomLens.style.backgroundPosition = bgX + 'px ' + bgY + 'px';
+            });
+            mainWrap.addEventListener('mouseleave', () => {
+                zoomLens.style.display = 'none';
+            });
+        }
+
+        // Click to open lightbox
+        if (zoomBtn && mainWrap) {
+            zoomBtn.addEventListener('click', () => openLightbox());
+        }
+        mainWrap.addEventListener('dblclick', () => openLightbox());
+
+        // ---------- Lightbox ----------
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxClose = document.getElementById('lightboxClose');
+        const lightboxPrev = document.getElementById('lightboxPrev');
+        const lightboxNext = document.getElementById('lightboxNext');
+        const lightboxThumbs = document.getElementById('lightboxThumbs');
+
+        let currentIdx = 0;
+
+        function buildLightboxThumbs(){
+            if (!lightboxThumbs) return;
+            lightboxThumbs.innerHTML = '';
+            imageSrcs.forEach((src, i) => {
+                const t = document.createElement('div');
+                t.className = 'lightbox-thumb' + (i === currentIdx ? ' active' : '');
+                t.style.backgroundImage = `url('${src}')`;
+                t.addEventListener('click', () => {
+                    currentIdx = i;
+                    updateLightbox();
+                });
+                lightboxThumbs.appendChild(t);
+            });
+        }
+
+        function updateLightbox(){
+            if (!lightboxImg) return;
+            lightboxImg.src = imageSrcs[currentIdx];
+            buildLightboxThumbs();
+        }
+
+        function openLightbox(){
+            if (!lightbox || imageSrcs.length === 0) return;
+            currentIdx = imageSrcs.indexOf(mainImg.src) >= 0 ? imageSrcs.indexOf(mainImg.src) : 0;
+            updateLightbox();
+            lightbox.style.display = 'flex';
+            lightbox.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox(){
+            if (!lightbox) return;
+            lightbox.style.display = 'none';
+            lightbox.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+        if (lightboxPrev) lightboxPrev.addEventListener('click', () => {
+            currentIdx = (currentIdx - 1 + imageSrcs.length) % imageSrcs.length;
+            updateLightbox();
+        });
+        if (lightboxNext) lightboxNext.addEventListener('click', () => {
+            currentIdx = (currentIdx + 1) % imageSrcs.length;
+            updateLightbox();
+        });
+        if (lightbox) lightbox.addEventListener('click', e => {
+            if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener('keydown', e => {
+            if (lightbox && lightbox.style.display === 'flex') {
+                if (e.key === 'Escape') closeLightbox();
+                if (e.key === 'ArrowLeft') { currentIdx = (currentIdx - 1 + imageSrcs.length) % imageSrcs.length; updateLightbox(); }
+                if (e.key === 'ArrowRight') { currentIdx = (currentIdx + 1) % imageSrcs.length; updateLightbox(); }
+            }
+        });
+    })();
+
+    /* ---------- Weight variant selector ---------- */
+    (function(){
+        const select = document.getElementById('weightOptionSelect');
+        const priceEl = document.getElementById('currentPrice');
+        const weightInput = document.getElementById('weightOptionInput');
+        const weightHint = document.querySelector('.weight-hint');
+        const qtyInput = document.getElementById('qtyInput');
+
+        if (!select || !priceEl || !weightInput) return;
+
+        const basePrice = {{ product.unit_price }};
+        const baseWeight = {{ product.weight }};
+
+        select.addEventListener('change', function(){
+            const selected = this.options[this.selectedIndex];
+            const variantId = selected.value;
+            const weightGrams = selected.getAttribute('data-weight');
+            const priceToman = selected.getAttribute('data-price');
+
+            weightInput.value = variantId;
+
+            if (variantId) {
+                // Show selected variant price
+                priceEl.textContent = parseInt(priceToman).toLocaleString('fa-IR') + ' تومان';
+                weightHint.textContent = 'وزن انتخاب شده: ' + parseInt(weightGrams).toLocaleString('fa-IR') + ' گرم';
+                // Update quantity max to product stock (stock is at product level)
+                if (qtyInput) {
+                    const maxStock = parseInt(qtyInput.max) || 1;
+                    qtyInput.max = maxStock;
+                    if (parseInt(qtyInput.value) > maxStock) qtyInput.value = maxStock;
+                }
+            } else {
+                // Revert to base price
+                priceEl.textContent = basePrice.toLocaleString('fa-IR') + ' تومان';
+                weightHint.textContent = '';
+                weightInput.value = '';
+                if (qtyInput) {
+                    const maxStock = parseInt(qtyInput.max) || 1;
+                    qtyInput.max = maxStock;
+                }
+            }
+        });
+    })();
+</script>
+{% endblock extra_js %}

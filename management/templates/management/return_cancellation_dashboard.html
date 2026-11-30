@@ -1,0 +1,235 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}مرجوعی و لغو{% endblock title %}
+{% block page_title %}مدیریت مرجوعی‌ها و لغوها{% endblock page_title %}
+{% block breadcrumb_item %}مرجوعی و لغو{% endblock breadcrumb_item %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>مرجوعی‌ها و لغوهای سفارش</h2>
+        <p style="color:#7a6f66; font-size:0.9rem; margin-top:4px;">بررسی درخواست‌های مرجوعی، لغوهای سفارش و محصولات مرجوعی</p>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Stat Cards -->
+<div class="mg-stats-grid" style="margin-bottom:20px; display:grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap:12px;">
+    <div class="mg-stat-card" style="border-left:4px solid #f59e0b;">
+        <div class="mg-stat-icon"><i class="fa-regular fa-clock" style="color:#f59e0b;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ new_returns.count }}</div>
+            <div class="mg-stat-label">در انتظار بررسی</div>
+        </div>
+    </div>
+    <div class="mg-stat-card" style="border-left:4px solid #15803D;">
+        <div class="mg-stat-icon"><i class="fa-solid fa-circle-check" style="color:#15803D;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ approved_returns.count }}</div>
+            <div class="mg-stat-label">تایید شده</div>
+        </div>
+    </div>
+    <div class="mg-stat-card" style="border-left:4px solid #2563eb;">
+        <div class="mg-stat-icon"><i class="fa-solid fa-truck" style="color:#2563eb;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ pickup_returns.count }}</div>
+            <div class="mg-stat-label">در حال دریافت</div>
+        </div>
+    </div>
+    <div class="mg-stat-card" style="border-left:4px solid #7c3aed;">
+        <div class="mg-stat-icon"><i class="fa-solid fa-magnifying-glass" style="color:#7c3aed;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ inspection_returns.count }}</div>
+            <div class="mg-stat-label">تحت بازبینی نهایی</div>
+        </div>
+    </div>
+    <div class="mg-stat-card" style="border-left:4px solid #0ea5e9;">
+        <div class="mg-stat-icon"><i class="fa-solid fa-riraqi-dinar" style="color:#0ea5e9;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ refunded_returns.count }}</div>
+            <div class="mg-stat-label">استرداده شده</div>
+        </div>
+    </div>
+    <div class="mg-stat-card" style="border-left:4px solid #dc2626;">
+        <div class="mg-stat-icon"><i class="fa-solid fa-ban" style="color:#dc2626;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ rejected_returns.count }}</div>
+            <div class="mg-stat-label">رد شده</div>
+        </div>
+    </div>
+    <div class="mg-stat-card" style="border-left:4px solid #6b7280;">
+        <div class="mg-stat-icon"><i class="fa-solid fa-undo" style="color:#6b7280;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ cancellations.count }}</div>
+            <div class="mg-stat-label">لغوهای سفارش</div>
+        </div>
+    </div>
+    <div class="mg-stat-card" style="border-left:4px solid #0891b2;">
+        <div class="mg-stat-icon"><i class="fa-solid fa-box" style="color:#0891b2;"></i></div>
+        <div>
+            <div class="mg-stat-value">{{ returned_products.count }}</div>
+            <div class="mg-stat-label">محصولات مرجوعی</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="mg-card">
+    <div class="mg-card-body" style="padding:0 20px 0 20px;">
+        <div style="display:flex; gap:0; border-bottom:1px solid #e7dccf; overflow-x:auto; margin-bottom:0;">
+            <a href="?tab=new_returns" class="{% if tab == 'new_returns' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'new_returns' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'new_returns' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'new_returns' %}solid{% else %}regular{% endif %} fa-clock" style="font-size:0.85rem;"></i> در انتظار بررسی</a>
+            <a href="?tab=approved_returns" class="{% if tab == 'approved_returns' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'approved_returns' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'approved_returns' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'approved_returns' %}solid{% else %}regular{% endif %} fa-circle-check" style="font-size:0.85rem;"></i> تایید شده</a>
+            <a href="?tab=pickup_returns" class="{% if tab == 'pickup_returns' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'pickup_returns' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'pickup_returns' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'pickup_returns' %}solid{% else %}regular{% endif %} fa-truck" style="font-size:0.85rem;"></i> در حال دریافت</a>
+            <a href="?tab=inspection_returns" class="{% if tab == 'inspection_returns' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'inspection_returns' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'inspection_returns' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'inspection_returns' %}solid{% else %}regular{% endif %} fa-magnifying-glass" style="font-size:0.85rem;"></i> تحت بازبینی نهایی</a>
+            <a href="?tab=refunded_returns" class="{% if tab == 'refunded_returns' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'refunded_returns' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'refunded_returns' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'refunded_returns' %}solid{% else %}regular{% endif %} fa-riraqi-dinar" style="font-size:0.85rem;"></i> استرداده شده</a>
+            <a href="?tab=rejected_returns" class="{% if tab == 'rejected_returns' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'rejected_returns' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'rejected_returns' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'rejected_returns' %}solid{% else %}regular{% endif %} fa-ban" style="font-size:0.85rem;"></i> رد شده</a>
+            <a href="?tab=returned_products" class="{% if tab == 'returned_products' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'returned_products' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'returned_products' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'returned_products' %}solid{% else %}regular{% endif %} fa-box" style="font-size:0.85rem;"></i> محصولات مرجوعی</a>
+            <a href="?tab=cancellations" class="{% if tab == 'cancellations' %}mg-tab-active{% endif %}" style="padding:12px 16px; font-size:0.88rem; font-weight:600; color:{% if tab == 'cancellations' %}#2d221d{% else %}#7a6f66{% endif %}; border-bottom:2px solid {% if tab == 'cancellations' %}#c9a25b{% else %}transparent{% endif %}; white-space:nowrap; display:flex; align-items:center; gap:6px;"><i class="fa-{% if tab == 'cancellations' %}solid{% else %}regular{% endif %} fa-undo" style="font-size:0.85rem;"></i> لغوهای سفارش</a>
+        </div>
+    </div>
+</div>
+
+<!-- Tab Content -->
+<div class="mg-card" style="margin-top:0;">
+    <div class="mg-card-body" style="padding:20px;">
+
+        {% if tab == 'cancellations' %}
+        {% include 'management/_cancellations_table.html' with items=cancellations %}
+
+        {% elif tab == 'returned_products' %}
+        <div class="mg-filter-bar" style="margin-bottom:16px;">
+            <form method="get">
+                <input type="hidden" name="tab" value="returned_products">
+                <span class="mg-filter-label">جستجو:</span>
+                <input type="text" name="q" value="{{ q }}" class="mg-input" placeholder="محصول، مشتری، شماره سفارش...">
+                <span class="mg-filter-label">حالت:</span>
+                <select name="condition" class="mg-select">
+                    <option value="">همه حالت‌ها</option>
+                    {% for code, label in condition_choices %}
+                    <option value="{{ code }}" {% if condition == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <span class="mg-filter-label">بازسازی:</span>
+                <select name="restocked" class="mg-select">
+                    <option value="">همه</option>
+                    <option value="yes" {% if restocked == 'yes' %}selected{% endif %}>بازسازی شده</option>
+                    <option value="no" {% if restocked == 'no' %}selected{% endif %}>بازسازی نشده</option>
+                </select>
+                <button type="submit" class="mg-btn mg-btn-primary mg-btn-sm">اعمال فیلتر</button>
+                <a href="{% url 'management:return_cancellation_dashboard' %}?tab=returned_products" class="mg-btn mg-btn-ghost mg-btn-sm">پاک کردن</a>
+            </form>
+        </div>
+        {% if returned_products %}
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:60px;">#</th>
+                    <th>سفارش</th>
+                    <th style="width:150px;">مشتری</th>
+                    <th>محصول</th>
+                    <th style="width:90px;">تعداد</th>
+                    <th style="width:140px;">مبلغ استرداد</th>
+                    <th style="width:130px;">حالت فیزیکی</th>
+                    <th style="width:130px;">قابل فروش دوباره</th>
+                    <th style="width:110px;">بازسازی شده</th>
+                    <th style="width:140px;">تاریخ استرداد</th>
+                    <th style="width:150px;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rp in returned_products %}
+                <tr>
+                    <td style="text-align:right;">{{ forloop.counter }}</td>
+                    <td><strong>{{ rp.order.order_number }}</strong></td>
+                    <td style="text-align:right;">{{ rp.customer.get_full_name }}</td>
+                    <td style="text-align:right;">{{ rp.product_title }}</td>
+                    <td style="text-align:center;">{{ rp.quantity }}</td>
+                    <td style="text-align:right;">{{ rp.refund_amount|intcomma }} تومان</td>
+                    <td style="text-align:center;">
+                        <span class="mg-badge-pill" style="font-size:0.78rem; padding:4px 9px; {% if rp.condition == 'resalable' %}background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;{% elif rp.condition == 'damaged' or rp.condition == 'defective' %}background:#fdecea;color:#dc2626;border:1px solid #fecaca;{% else %}background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;{% endif %}">{{ rp.get_condition_display }}</span>
+                    </td>
+                    <td style="text-align:center;">
+                        {% if rp.resalable %}<span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بله</span>{% else %}<span class="mg-badge-pill" style="background:#f3f4f6;color:#6b7280;font-size:0.78rem;">خیر</span>{% endif %}
+                    </td>
+                    <td style="text-align:center;">
+                        {% if rp.restocked %}<span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بله</span>{% else %}<span class="mg-badge-pill" style="background:#f3f4f6;color:#6b7280;font-size:0.78rem;">خیر</span>{% endif %}
+                    </td>
+                    <td style="text-align:center;">{{ rp.refund_date|date:"Y/m/d" }}</td>
+                    <td style="text-align:center;">
+                        {% if rp.resalable and not rp.restocked %}
+                        <form method="post" action="{% url 'management:return_product_restock' rp.pk %}" style="display:inline;" onsubmit="return confirm('این محصول به انبار قابل فروش اضافه شود؟')">
+                            {% csrf_token %}
+                            <button type="submit" class="mg-btn mg-btn-sm mg-btn-outline" style="padding:4px 10px; font-size:0.78rem;">بازسازی به انبار</button>
+                        </form>
+                        {% else %}
+                        <span class="mg-btn mg-btn-sm mg-btn-ghost" style="padding:4px 10px; font-size:0.78rem; color:#9ca3af;">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="mg-pagination" style="margin-top:14px;">
+            {% if returned_products.has_previous %}
+                <a href="?tab=returned_products&page={{ returned_products.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if condition %}&condition={{ condition }}{% endif %}{% if restocked %}&restocked={{ restocked }}{% endif %}">قبلی</a>
+            {% endif %}
+            <span class="current">{{ returned_products.number }} از {{ returned_products.paginator.num_pages }}</span>
+            {% if returned_products.has_next %}
+                <a href="?tab=returned_products&page={{ returned_products.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if condition %}&condition={{ condition }}{% endif %}{% if restocked %}&restocked={{ restocked }}{% endif %}">بعدی</a>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="mg-empty" style="padding:36px 24px;">
+            <i class="fa-regular fa-box"></i>
+            <h3>هیچ محصول مرجوعی یافت نشد</h3>
+        </div>
+        {% endif %}
+
+        {% else %}
+        {% if tab == 'new_returns' %}{% with items=new_returns %}{% include 'management/_return_table.html' %}{% endwith %}
+        {% elif tab == 'approved_returns' %}{% with items=approved_returns %}{% include 'management/_return_table.html' %}{% endwith %}
+        {% elif tab == 'pickup_returns' %}{% with items=pickup_returns %}{% include 'management/_return_table.html' %}{% endwith %}
+        {% elif tab == 'inspection_returns' %}{% with items=inspection_returns %}{% include 'management/_return_table.html' %}{% endwith %}
+        {% elif tab == 'refunded_returns' %}{% with items=refunded_returns %}{% include 'management/_return_table.html' %}{% endwith %}
+        {% elif tab == 'rejected_returns' %}{% with items=rejected_returns %}{% include 'management/_return_table.html' %}{% endwith %}
+        {% endif %}
+        {% endif %}
+
+    </div>
+</div>
+{% block extra_css %}
+<style>
+html.dark-mode .mg-page-header h2{ color:var(--td-text)!important; }
+html.dark-mode .mg-page-header > div > p{ color:var(--td-text-muted)!important; }
+html.dark-mode .mg-stat-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .mg-stat-card .mg-stat-value{ color:var(--td-text)!important; }
+html.dark-mode .mg-stat-card .mg-stat-label{ color:var(--td-text-muted)!important; }
+html.dark-mode .mg-stat-card i{ color:var(--td-primary)!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #f59e0b"]{ border-left-color:#fbbf24!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #15803D"]{ border-left-color:var(--td-primary)!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #2563eb"]{ border-left-color:#93c5fd!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #7c3aed"]{ border-left-color:#c4b5fd!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #0ea5e9"]{ border-left-color:#22d3ee!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #dc2626"]{ border-left-color:#fca5a5!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #6b7280"]{ border-left-color:var(--td-border-light)!important; }
+html.dark-mode .mg-stat-card[style*="border-left:4px solid #0891b2"]{ border-left-color:#22d3ee!important; }
+html.dark-mode .mg-card > div[style*="border-bottom:1px solid #e7dccf"]{ border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .mg-card > div[style*="border-bottom:1px solid #e7dccf"] > a{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-empty{ background:var(--td-bg-card)!important; color:var(--td-text-body)!important; }
+html.dark-mode .mg-empty i{ color:var(--td-text-muted)!important; }
+html.dark-mode .mg-pagination a, html.dark-mode .mg-pagination span{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-alert{ background:var(--td-bg-soft)!important; border-color:var(--td-border-light)!important; color:var(--td-text-body)!important; }
+</style>
+{% endblock extra_css %}
+{% endblock content %}

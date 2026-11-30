@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian %}
+
+{% block title %}همه محصولات - تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="section-padding reveal">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h1 class="section-title">همه محصولات</h1>
+            <a href="{% url 'home:home' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به خانه</a>
+        </div>
+
+        <div class="filter-bar reveal">
+            <span class="filter-label">دسته‌بندی:</span>
+            <a href="{% url 'shop:product_list' %}" class="filter-btn {% if not current_category %}active{% endif %}">همه</a>
+            {% for cat in categories %}
+            <a href="{% url 'shop:category_detail' slug=cat.slug %}" class="filter-btn {% if current_category and current_category.slug == cat.slug %}active{% endif %}">{{ cat.title }}</a>
+            {% endfor %}
+            <label style="margin-left:auto; font-size:0.88rem; font-weight:600; color:#3d342e;">مرتب‌سازی:</label>
+            <select name="sort" class="sort-select" id="sortSelect">
+                <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>جدیدترین</option>
+                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>قیمت: کم به زیاد</option>
+                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>قیمت: زیاد به کم</option>
+                <option value="bestselling" {% if sort == 'bestselling' %}selected{% endif %}>پرفروش</option>
+            </select>
+        </div>
+
+        <div class="product-grid" id="productGrid">
+            {% for product in products %}
+            {% include 'shop/includes/product_card.html' with product=product %}
+            {% empty %}
+            <div class="empty-state reveal">
+                <i class="fa-regular fa-face-sad-tear"></i>
+                <h3>محصولی یافت نشد</h3>
+                <p>متاسفانه محصولی با این معیار پیدا نشد.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('sortSelect').addEventListener('change', function() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('sort', this.value);
+        window.location.href = url.toString();
+    });
+</script>
+{% endblock extra_js %}

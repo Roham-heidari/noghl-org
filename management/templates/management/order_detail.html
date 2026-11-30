@@ -1,0 +1,261 @@
+{% extends 'management/base.html' %}
+{% load static %}
+{% load persian %}
+{% load humanize %}
+
+{% block title %}سفارش {{ order.order_number }}{% endblock title %}
+{% block page_title %}جزئیات سفارش{% endblock page_title %}
+{% block breadcrumb_item %}
+    <a href="{% url 'management:order_list' %}">سفارشات</a>
+    <li>{{ order.order_number }}</li>
+{% endblock breadcrumb_item %}
+
+{% block extra_css %}
+<style>
+    .mg-order-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .mg-order-meta-item {
+        background: rgba(255,255,255,0.5);
+        border: 1px solid rgba(255,255,255,0.5);
+        border-radius: 12px;
+        padding: 16px;
+    }
+    .mg-order-meta-item .label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #7a6f66;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-bottom: 6px;
+    }
+    .mg-order-meta-item .value {
+        font-size: 1rem;
+        color: #2d221d;
+        font-weight: 600;
+    }
+    .mg-status-form {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 12px;
+    }
+    .mg-timeline {
+        position: relative;
+        padding-left: 30px;
+        margin-top: 20px;
+    }
+    .mg-timeline::before {
+        content: '';
+        position: absolute;
+        left: 14px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e7dccf;
+        border-radius: 2px;
+    }
+    .mg-timeline-step {
+        position: relative;
+        margin-bottom: 18px;
+    }
+    .mg-timeline-step::before {
+        content: '';
+        position: absolute;
+        left: -31px;
+        top: 6px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid #d4c6b0;
+        background: #fff;
+    }
+    .mg-timeline-step.completed::before { background: #15803D; border-color: #15803D; }
+    .mg-timeline-step.completed::after {
+        content: '✓';
+        position: absolute;
+        left: -27px;
+        top: 7px;
+        color: #fff;
+        font-size: 0.75rem;
+        font-weight: 800;
+    }
+    .mg-timeline-step.active::before { background: #15803D; border-color: #15803D; }
+    .mg-timeline-step .step-label {
+        font-size: 0.85rem;
+        color: #5c4a3e;
+        font-weight: 600;
+    }
+    .mg-timeline-step.active .step-label { color: #15803D; }
+    .mg-timeline-step.completed .step-label { color: #15803D; }
+html.dark-mode .mg-page-header > div > p{ color:var(--td-text-muted)!important; }
+html.dark-mode label[style*="color:#3d342e"]{ color:var(--td-text-body)!important; }
+html.dark-mode span[style*="color:#7a6f66"]{ color:var(--td-text-muted)!important; }
+html.dark-mode tr[style*="background:rgba(21,128,61,0.06)"]{ background:rgba(92,162,78,0.15)!important; color:var(--td-text)!important; }
+html.dark-mode p[style*="color:#5c4a3e"]{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-order-meta-item{ background:rgba(255,255,255,0.05)!important; border-color:rgba(255,255,255,0.08)!important; }
+html.dark-mode .mg-order-meta-item .label{ color:var(--td-text-muted)!important; }
+html.dark-mode .mg-order-meta-item .value{ color:var(--td-text)!important; }
+html.dark-mode .mg-timeline::before{ background:var(--td-border-light)!important; }
+html.dark-mode .mg-timeline-step::before{ border-color:var(--td-border-light)!important; background:var(--td-bg-card)!important; }
+html.dark-mode .mg-timeline-step.completed::before, html.dark-mode .mg-timeline-step.active::before{ background:var(--td-primary)!important; border-color:var(--td-primary)!important; }
+html.dark-mode .mg-timeline-step .step-label{ color:var(--td-text-body)!important; }
+html.dark-mode .mg-timeline-step.active .step-label, html.dark-mode .mg-timeline-step.completed .step-label{ color:var(--td-primary)!important; }
+html.dark-mode .mg-table th, html.dark-mode .mg-table td{ color:var(--td-text-body)!important; border-bottom-color:var(--td-border-light)!important; }
+html.dark-mode .mg-badge-pill{ color:var(--td-text-body)!important; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="mg-page-header">
+    <div>
+        <h2>سفارش {{ order.order_number }}</h2>
+        <p style="color:#7a6f66; font-size:0.9rem; margin-top:4px;">مشتری: {{ order.first_name }} {{ order.last_name }}</p>
+    </div>
+    <a href="{% url 'management:order_list' %}" class="mg-btn mg-btn-ghost"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست</a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="mg-alert mg-alert-{{ message.tags }}">
+            {{ message }}
+            <button class="close-btn" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Order Status Update -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-pen"></i> به‌روزرسانی وضعیت سفارش</h3>
+    </div>
+    <div class="mg-card-body">
+        <form method="post" action="{% url 'management:order_status_update' order.pk %}">
+            {% csrf_token %}
+            <div class="mg-status-form">
+                <label style="font-weight:600;color:#3d342e;">وضعیت جدید:</label>
+                <select name="status" class="mg-select">
+                    {% if order.payment_method == 'cod' %}
+                        {% for code, label in order.status_flow %}
+                            <option value="{{ code }}" {% if order.status == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                        <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>لغو شده</option>
+                    {% else %}
+                        {% for code, label in order.STATUS_CHOICES %}
+                            <option value="{{ code }}" {% if order.status == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    {% endif %}
+                </select>
+                <label style="font-weight:600;color:#3d342e; margin-left:8px;">کد پیگیری:</label>
+                <input type="text" name="tracking_code" class="mg-select" placeholder="کد پیگیری" value="{{ order.tracking_code|default:'' }}">
+                <button type="submit" class="mg-btn mg-btn-primary">ذخیره</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Timeline -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> زمانچه سفارش</h3>
+    </div>
+    <div class="mg-card-body">
+        <div class="mg-timeline">
+            {% for status_code, status_label in status_flow %}
+            <div class="mg-timeline-step {% if status_code == order.status %}active{% elif forloop.counter0 < status_index %}completed{% endif %}">
+                <div class="step-label">{{ status_label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Order Items -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-box"></i> اقلام سفارش</h3>
+    </div>
+    <div class="mg-card-body">
+        <table class="mg-table">
+            <thead>
+                <tr>
+                    <th style="width:80px;">#</th>
+                    <th>محصول</th>
+                    <th style="width:120px;">قیمت واحد</th>
+                    <th style="width:100px;">تعداد</th>
+                    <th style="width:140px;">مبلغ کل</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items.all %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <strong>{{ item.product_title }}</strong>
+                        {% if item.weight_variant %}<br><span style="font-size:0.82rem;color:#7a6f66;">وزن: {{ item.weight_variant.weight_grams|intcomma }} گرم</span>{% endif %}
+                        {% if item.product %}<br><span style="font-size:0.82rem;color:#7a6f66;">{{ item.product.category.title }}</span>{% endif %}
+                    </td>
+                    <td>{{ item.unit_price|intcomma }} تومان</td>
+                    <td>{{ item.quantity }}</td>
+                    <td><strong>{{ item.line_total|intcomma }}</strong> تومان</td>
+                </tr>
+                {% endfor %}
+                <tr style="font-weight:700; background:rgba(21,128,61,0.06);">
+                    <td colspan="4" style="text-align:left;">مبلغ نهایی</td>
+                    <td>{{ order.total_amount|intcomma }} تومان</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Order Meta -->
+<div class="mg-order-meta-grid">
+    <div class="mg-order-meta-item">
+        <div class="label">مبلغ موقت</div>
+        <div class="value">{{ order.subtotal|intcomma }} تومان</div>
+    </div>
+    <div class="mg-order-meta-item">
+        <div class="label">هزینه ارسال</div>
+        <div class="value">{{ order.shipping_cost|intcomma }} تومان</div>
+    </div>
+    <div class="mg-order-meta-item">
+        <div class="label">تخفیف اعمال شده</div>
+        <div class="value">{{ order.discount_amount|intcomma }} تومان</div>
+    </div>
+    <div class="mg-order-meta-item">
+        <div class="label">روش پرداخت</div>
+        <div class="value">{{ order.get_payment_method_display }}</div>
+    </div>
+    <div class="mg-order-meta-item">
+        <div class="label">ایمیل</div>
+        <div class="value">{{ order.email }}</div>
+    </div>
+    <div class="mg-order-meta-item">
+        <div class="label">تلفن</div>
+        <div class="value">{{ order.phone }}</div>
+    </div>
+    {% if order.tracking_code %}
+    <div class="mg-order-meta-item">
+        <div class="label">کد پیگیری</div>
+        <div class="value">{{ order.tracking_code }}</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Address -->
+<div class="mg-card">
+    <div class="mg-card-header">
+        <h3><i class="fa-solid fa-location-dot"></i> آدرس ارسال</h3>
+    </div>
+    <div class="mg-card-body">
+        <p style="color:#5c4a3e; line-height:1.7; white-space:pre-line;">{{ order.address }}</p>
+        {% if order.city %}<p style="color:#5c4a3e;"><strong>شهر:</strong> {{ order.city }}</p>{% endif %}
+        {% if order.postal_code %}<p style="color:#5c4a3e;"><strong>کد پستی:</strong> {{ order.postal_code }}</p>{% endif %}
+    </div>
+</div>
+{% endblock content %}
