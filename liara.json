@@ -1,6 +1,7 @@
 {
   "django": {
     "pythonVersion": "3.12",
-    "timezone": "Asia/Tehran"
+    "timezone": "Asia/Tehran",
+    "settingsFile": "./noghl/settings.py"
   }
 }
