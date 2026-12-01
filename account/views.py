@@ -69,9 +69,13 @@ def register_view(request):
 
         username = email
         user = User.objects.create_user(
-            first_name=first_name, last_name=last_name, email=email,
-            username=username, password=password1, phone=phone,
-            birthday=birthday, role='customer',
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            username=username,
+            password=password1,
+            phone=phone,
+            birthday=birthday,
         )
         messages.success(request, 'حساب کاربری شما با موفقیت ایجاد شد. اکنون می‌توانید وارد شوید.')
         return redirect('account:login')
