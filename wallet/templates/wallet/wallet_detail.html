@@ -2,7 +2,7 @@
 {% load static %}
 {% load persian %}
 
-{% block title %}والت من - تاتلی دانه{% endblock title %}
+{% block title %}کیف پول من - تاتلی دانه{% endblock title %}
 
 {% block content %}
 <section class="section-padding reveal">
@@ -11,7 +11,7 @@
         <!-- Wallet summary card -->
         <div class="wallet-card reveal" style="margin-bottom:24px;">
             <div class="wallet-header">
-                <h2 class="wallet-title">والت شما</h2>
+                <h2 class="wallet-title">کیف پول شما</h2>
                 <span class="wallet-currency"> ریال ایران (تومان)</span>
             </div>
             <div class="wallet-balance">
@@ -21,7 +21,7 @@
             </div>
             <div class="wallet-actions" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
                 <a href="{% url 'wallet:wallet_charge' %}" class="btn btn-sm btn-outline btn-wallet-charge" style="background:#fef3c7; border-color:#d97706; color:#92400e;">
-                    <i class="fa-solid fa-wallet"></i> شارژ والت
+                    <i class="fa-solid fa-wallet"></i> شارژ کیف پول
                 </a>
                 <a href="{% url 'orders:order_list' %}" class="btn btn-sm btn-outline">سابقه سفارشات</a>
                 <a href="{% url 'wallet:return_tracking_list' %}" class="btn btn-sm btn-outline">مرجوعی‌های من</a>

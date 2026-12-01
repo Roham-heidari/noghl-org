@@ -7,13 +7,12 @@
 {% block content %}
 <section class="auth-page reveal">
 
-    {% if error %}
-    <div class="alert alert-error">{{ error }}</div>
-    {% endif %}
-
     <div class="auth-card reveal">
             <h2>ورود به حساب کاربری</h2>
             <p class="auth-sub">هنوز حساب ندارید؟ <a href="{% url 'account:register' %}">ثبت‌نام کنید</a>.</p>
+            {% if error %}
+            <div class="form-error">{{ error }}</div>
+            {% endif %}
             <form method="post" action="{% url 'account:login' %}" class="auth-form" novalidate>
                 {% csrf_token %}
                 {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
@@ -21,9 +20,10 @@
                     <label>ایمیل یا شماره موبایل <span class="req">*</span></label>
                     <input type="text" name="login_identifier" placeholder="ایمیل یا ۰۹۱۲۳۴۵۶۷۸۹" required autocomplete="username">
                 </div>
-                <div class="modern-input">
+                <div class="modern-input password-input">
                     <label>رمز عبور <span class="req">*</span></label>
                     <input type="password" name="password" placeholder="رمز عبور" required autocomplete="current-password">
+                    <button type="button" class="toggle-password" onclick="const i=this.closest('.password-input').querySelector('input'); i.type=i.type==='password'?'text':'password'; this.querySelector('i').classList.toggle('fa-eye'); this.querySelector('i').classList.toggle('fa-eye-slash');" aria-label="نمایش/مخفی کردن رمز عبور" title="نمایش/مخفی کردن رمز عبور"><i class="fa-regular fa-eye"></i></button>
                 </div>
                 <div class="modern-input remember-field" style="margin-bottom:24px; flex-direction:row; align-items:center; gap:10px; padding:0;">
                     <input type="checkbox" name="remember" id="rememberMe" style="width:auto; margin:0;">

@@ -6,10 +6,6 @@
 
 {% block content %}
 
-    {% if error %}
-    <div class="alert alert-error">{{ error }}</div>
-    {% endif %}
-
 <section class="auth-page reveal">
 
 
@@ -17,6 +13,9 @@
     <div class="auth-card reveal">
             <h2>عضویت جدید</h2>
             <p class="auth-sub">اگر حساب کاربری دارید، <a href="{% url 'account:login' %}">اینجا وارد شوید</a>.</p>
+            {% if error %}
+            <div class="form-error">{{ error }}</div>
+            {% endif %}
             <form method="post" action="{% url 'account:register' %}" class="auth-form" novalidate>
                 {% csrf_token %}
                 <div class="modern-input">
@@ -39,14 +38,16 @@
                     <label>تاریخ تولد <span class="req">*</span></label>
                     <input type="date" name="birthday" required autocomplete="bday">
                 </div>
-                <div class="modern-input">
+                <div class="modern-input password-input">
                     <label>رمز عبور <span class="req">*</span></label>
                     <input type="password" name="password1" placeholder="رمز عبور" required>
+                    <button type="button" class="toggle-password" onclick="const i=this.closest('.password-input').querySelector('input'); i.type=i.type==='password'?'text':'password'; this.querySelector('i').classList.toggle('fa-eye'); this.querySelector('i').classList.toggle('fa-eye-slash');" aria-label="نمایش/مخفی کردن رمز عبور" title="نمایش/مخفی کردن رمز عبور"><i class="fa-regular fa-eye"></i></button>
                     <span class="field-hint">حداقل ۸ کاراکتر، شامل یک عدد و یک حرف کوچک</span>
                 </div>
-                <div class="modern-input">
+                <div class="modern-input password-input">
                     <label>تکرار رمز عبور <span class="req">*</span></label>
                     <input type="password" name="password2" placeholder="تکرار رمز عبور" required>
+                    <button type="button" class="toggle-password" onclick="const i=this.closest('.password-input').querySelector('input'); i.type=i.type==='password'?'text':'password'; this.querySelector('i').classList.toggle('fa-eye'); this.querySelector('i').classList.toggle('fa-eye-slash');" aria-label="نمایش/مخفی کردن رمز عبور" title="نمایش/مخفی کردن رمز عبور"><i class="fa-regular fa-eye"></i></button>
                 </div>
                 <div class="form-actions mt-30">
                     <button type="submit" class="btn btn-primary btn-large btn-block">ایجاد حساب کاربری</button>

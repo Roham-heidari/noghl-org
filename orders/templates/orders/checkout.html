@@ -69,9 +69,9 @@
                         </label>
                         <label class="payment-option">
                             <input type="radio" name="payment_method" value="wallet" data-balance="{{ wallet_balance }}">
-                            <span>پرداخت از والت <span class="wallet-balance">(موجودی: {{ wallet_balance|persian_number }} تومان)</span></span>
+                            <span>پرداخت از کیف پول <span class="wallet-balance">(موجودی: {{ wallet_balance|persian_number }} تومان)</span></span>
                         </label>
-                        <p class="payment-note">در حالت آزمایشی، پرداخت آنلاین بدون واریز واقعی انجام می‌شود و سفارش بلافاصله به عنوان «پرداخت شده» ثبت می‌گردد. در روش «پرداخت در محل»، سفارش با وضعیت «در حال آماده‌سازی» ثبت و پرداخت به صورت نقدی هنگام تحویل انجام می‌گیرد. در روش «پرداخت از والت»، مبلغ از موجودی والت شما کسر می‌شود و سفارش بلافاصله پرداخت می‌گردد.</p>
+                        <p class="payment-note">در حالت آزمایشی، پرداخت آنلاین بدون واریز واقعی انجام می‌شود و سفارش بلافاصله به عنوان «پرداخت شده» ثبت می‌گردد. در روش «پرداخت در محل»، سفارش با وضعیت «در حال آماده‌سازی» ثبت و پرداخت به صورت نقدی هنگام تحویل انجام می‌گیرد. در روش «پرداخت از کیف پول»، مبلغ از موجودی کیف پول شما کسر می‌شود و سفارش بلافاصله پرداخت می‌گردد.</p>
                     </div>
 
                     <div class="form-actions mt-30">
@@ -139,7 +139,7 @@
                 const walletLabel = walletRadio.closest('.payment-option');
                 walletLabel.style.opacity = '0.5';
                 walletLabel.style.cursor = 'not-allowed';
-                walletLabel.title = 'موجودی والت کافی نیست';
+                walletLabel.title = 'موجودی کیف پول کافی نیست';
             }
         }
     </script>

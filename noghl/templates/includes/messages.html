@@ -8,3 +8,13 @@
         {% endfor %}
     </div>
 {% endif %}
+<script>
+    // Auto-remove every site notification after 2 seconds
+    document.querySelectorAll('#messages .alert').forEach(function (alert) {
+        setTimeout(function () {
+            alert.style.transition = 'opacity 0.4s ease';
+            alert.style.opacity = '0';
+            setTimeout(function () { alert.remove(); }, 400);
+        }, 2000);
+    });
+</script>

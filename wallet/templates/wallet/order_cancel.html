@@ -44,11 +44,11 @@
                     </div>
                     {% endif %}
                     <div class="calc-row total">
-                        <span>مبلغ استرداده به والت</span>
+                        <span>مبلغ استرداده به کیف پول</span>
                         <span class="refund-amount">{{ eligible_amount }} تومان</span>
                     </div>
                 </div>
-                <p class="cancel-hint">مبلغ استرداد بر اساس سیاست استرداد فروشگاه محاسبه می‌شود و به والت شما واپس آمد.</p>
+                <p class="cancel-hint">مبلغ استرداد بر اساس سیاست استرداد فروشگاه محاسبه می‌شود و به کیف پول شما واپس آمد.</p>
 
                 <form method="post" action="{% url 'wallet:order_cancel' order_id=order.pk %}" class="cancel-form mt-20">
                     {% csrf_token %}
@@ -69,7 +69,7 @@
                 <ul class="info-list">
                     <li>فقط سفارشات در حالت <strong>در انتظار پرداخت</strong>، <strong>پرداخت شده</strong>، <strong>در حال آماده‌سازی</strong> و <strong>ارسال شده</strong> قابل لغو هستند.</li>
                     <li> سفارشات تحویل داده شده قابل لغو نیستند (به جای آن می‌توانید درخواست مرجوعی بدهید).</li>
-                    <li>مبلغ استرداد به والت شما اضافه شده و قابل استفاده در خریدهای بعدی است.</li>
+                    <li>مبلغ استرداد به کیف پول شما اضافه شده و قابل استفاده در خریدهای بعدی است.</li>
                     <li>هر سفارش فقط یک‌بار قابل لغو است.</li>
                 </ul>
             </div>

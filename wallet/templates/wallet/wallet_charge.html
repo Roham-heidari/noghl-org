@@ -2,21 +2,21 @@
 {% load static %}
 {% load persian %}
 
-{% block title %}شارژ والت - تاتلی دانه{% endblock title %}
+{% block title %}شارژ کیف پول - تاتلی دانه{% endblock title %}
 
 {% block content %}
 <section class="section-padding reveal">
     <div class="container">
 
         <div class="section-header with-btn" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-            <h1 class="section-title">شارژ والت</h1>
-            <a href="{% url 'wallet:wallet_detail' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به والت</a>
+            <h1 class="section-title">شارژ کیف پول</h1>
+            <a href="{% url 'wallet:wallet_detail' %}" class="btn btn-sm btn-outline"><i class="fa-solid fa-arrow-left"></i> بازگشت به کیف پول</a>
         </div>
 
         <!-- Wallet summary -->
         <div class="wallet-card reveal" style="margin-bottom:24px;">
             <div class="wallet-header">
-                <h2 class="wallet-title">والت شما</h2>
+                <h2 class="wallet-title">کیف پول شما</h2>
                 <span class="wallet-currency"> ریال ایران (تومان)</span>
             </div>
             <div class="wallet-balance">
@@ -42,7 +42,7 @@
                 <form method="post" action="{% url 'wallet:wallet_charge' %}">
                     {% csrf_token %}
                     <div style="margin-bottom:18px;">
-                        <label style="display:block; font-size:0.9rem; color:#5c544f; margin-bottom:8px;">مبلغ موردنظر برای اضافه کردن به والت:</label>
+                        <label style="display:block; font-size:0.9rem; color:#5c544f; margin-bottom:8px;">مبلغ موردنظر برای اضافه کردن به کیف پول:</label>
                         <div style="display:flex; gap:8px; align-items:center;">
                             <input type="number" name="amount" min="10000" step="1000"
                                    class="modern-input" style="flex:1; padding:12px 14px; font-size:1rem;"
@@ -53,12 +53,12 @@
                     </div>
                     <button type="submit" class="btn btn-primary btn-large btn-block"
                             style="background:#15803D; border-color:#15803D;">
-                        <i class="fa-solid fa-wallet"></i> شارژ والت و اضافه شدن موجودی
+                        <i class="fa-solid fa-wallet"></i> شارژ کیف پول و اضافه شدن موجودی
                     </button>
                 </form>
 
                 <div style="margin-top:18px; padding-top:18px; border-top:1px solid #efe9e0; font-size:0.85rem; color:#7a6f66; text-align:center;">
-                    <p>شارژ والت به عنوان موجودی قابل استفاده در پرداخت سفارشات آینده ثبت می‌شود.</p>
+                    <p>شارژ کیف پول به عنوان موجودی قابل استفاده در پرداخت سفارشات آینده ثبت می‌شود.</p>
                 </div>
             </div>
         </div>

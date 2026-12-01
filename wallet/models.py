@@ -7,7 +7,7 @@ from orders.models import Order, OrderItem
 
 
 class Wallet(models.Model):
-    """دیجیتال والت مشتری — موجودی به تومان (عدد صحیح، بدون نقطه شناور)"""
+    """دیجیتال کیف پول مشتری — موجودی به تومان (عدد صحیح، بدون نقطه شناور)"""
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name='wallet', verbose_name="کاربر"
@@ -17,20 +17,20 @@ class Wallet(models.Model):
     updated_at = models.DateTimeField(auto_now=True, verbose_name="آخرین به‌روزرسانی")
 
     class Meta:
-        verbose_name = "والت"
-        verbose_name_plural = "والت‌ها"
+        verbose_name = "کیف پول"
+        verbose_name_plural = "کیف پول‌ها"
 
     def __str__(self):
-        return f'والت {self.user.get_full_name()} — {self.balance:,} تومان'
+        return f'کیف پول {self.user.get_full_name()} — {self.balance:,} تومان'
 
 
 class WalletTransaction(models.Model):
-    """سوابق تراکنش‌های والت (تغییرات موجودی — tidak قابل حذف/ترجیحاً append-only)"""
+    """سوابق تراکنش‌های کیف پول (تغییرات موجودی — tidak قابل حذف/ترجیحاً append-only)"""
     TYPE_CHOICES = [
         ('refund_cancellation', 'بردار از لغو سفارش'),
         ('refund_return', 'بردار از مرجوعی محصول'),
-        ('wallet_charge', 'شارژ والت'),
-        ('wallet_payment', 'پرداخت از والت'),
+        ('wallet_charge', 'شارژ کیف پول'),
+        ('wallet_payment', 'پرداخت از کیف پول'),
         ('adjustment', 'تنظیم دستی موجودی'),
     ]
     STATUS_CHOICES = [
@@ -41,7 +41,7 @@ class WalletTransaction(models.Model):
 
     wallet = models.ForeignKey(
         Wallet, on_delete=models.PROTECT,
-        related_name='transactions', verbose_name="والت"
+        related_name='transactions', verbose_name="کیف پول"
     )
     type = models.CharField(max_length=30, choices=TYPE_CHOICES, verbose_name="نوع تراکنش")
     status = models.CharField(
@@ -67,8 +67,8 @@ class WalletTransaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="تاریخ")
 
     class Meta:
-        verbose_name = "تراکنش والت"
-        verbose_name_plural = "تراکنش‌های والت"
+        verbose_name = "تراکنش کیف پول"
+        verbose_name_plural = "تراکنش‌های کیف پول"
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['wallet', '-created_at']),
@@ -196,7 +196,7 @@ class RefundTransaction(models.Model):
     wallet_transaction = models.ForeignKey(
         WalletTransaction, on_delete=models.SET_NULL,
         blank=True, null=True, related_name='refund_transaction',
-        verbose_name="تراکنش والت مرتبط"
+        verbose_name="تراکنش کیف پول مرتبط"
     )
     initiated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -647,8 +647,8 @@ class FinancialAuditLog(models.Model):
     TRANSACTION_TYPE_CHOICES = [
         ('refund_cancellation', 'استرداد لغو سفارش'),
         ('refund_return', 'استرداد مرجوعی محصول'),
-        ('wallet_charge', 'شارژ والت'),
-        ('wallet_payment', 'پرداخت از والت'),
+        ('wallet_charge', 'شارژ کیف پول'),
+        ('wallet_payment', 'پرداخت از کیف پول'),
         ('adjustment', 'تنظیم دستی موجودی'),
     ]
 
@@ -685,8 +685,8 @@ class FinancialAuditLog(models.Model):
     )
     original_amount = models.PositiveIntegerField(verbose_name="مبلغ اصلی (تومان)")
     refunded_amount = models.PositiveIntegerField(default=0, verbose_name="مبلغ استرداده (تومان)")
-    previous_balance = models.PositiveIntegerField(verbose_name="موجودی قبلی والت")
-    new_balance = models.PositiveIntegerField(verbose_name="موجودی جدید والت")
+    previous_balance = models.PositiveIntegerField(verbose_name="موجودی قبلی کیف پول")
+    new_balance = models.PositiveIntegerField(verbose_name="موجودی جدید کیف پول")
     reason = models.CharField(max_length=255, verbose_name="دلیل تراکنش")
     initiated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,

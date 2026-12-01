@@ -1081,7 +1081,7 @@ def return_status_update(request, pk):
         notify(
             rr.customer,
             'استرداد مرجوعی تکمیل شد',
-            f'مبلغ {rr.refund_amount:,} تومان برای مرجوعی «{rr.order_item.product_title}» به والت شما واپس گردید.',
+            f'مبلغ {rr.refund_amount:,} تومان برای مرجوعی «{rr.order_item.product_title}» به کیف پول شما واپس گردید.',
             link=f'/wallet/returns/{rr.pk}/',
         )
     else:
@@ -1095,7 +1095,7 @@ def return_status_update(request, pk):
     if new_status == 'refunded' and rr.refund_amount:
         messages.success(
             request,
-            f'وضعیت درخواست مرجوعی #{rr.pk} به «{rr.get_status_display()}» تغییر یافت و مبلغ {rr.refund_amount:,} تومان به والت مشتری واریز شد.'
+            f'وضعیت درخواست مرجوعی #{rr.pk} به «{rr.get_status_display()}» تغییر یافت و مبلغ {rr.refund_amount:,} تومان به کیف پول مشتری واریز شد.'
         )
     else:
         messages.success(

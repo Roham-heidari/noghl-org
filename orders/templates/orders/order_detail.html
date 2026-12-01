@@ -28,7 +28,7 @@
                 <div class="order-actions" style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
                     {% if order.payment_status != 'success' and order.status != 'cancelled' %}
                     <a href="{% url 'wallet:wallet_payment' order_id=order.pk %}" class="btn btn-sm btn-outline btn-wallet-pay" style="background:#dbeafe; border-color:#2563eb; color:#1e40af;" onclick="return confirm('آیا از پرداخت این سفارش از طریق وتال مطمئن هستید؟');">
-                        <i class="fa-solid fa-wallet"></i> پرداخت از والت
+                        <i class="fa-solid fa-wallet"></i> پرداخت از کیف پول
                     </a>
                     {% endif %}
                     {% if order.status == 'preparing' or order.status == 'shipped' %}

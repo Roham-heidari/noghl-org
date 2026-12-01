@@ -716,6 +716,20 @@ button {
 .close-btn { background: none; border: none; font-size: 1.4rem; color: inherit; opacity: 0.7; cursor: pointer; line-height: 1; }
 .close-btn:hover { opacity: 1; }
 
+/* ---------- Form-level errors shown in the upper layer of auth forms ---------- */
+.form-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    margin-bottom: 18px;
+    text-align: right;
+    animation: slideInDown 0.35s ease;
+}
+@keyframes slideInDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
 /* ---------- Breadcrumb ---------- */
 .breadcrumb {
     display: flex;
@@ -1722,6 +1736,25 @@ button {
 .modern-input input::placeholder { color: #9a8a7c; }
 .modern-input textarea { resize: vertical; min-height: 96px; }
 
+/* ---------- Password show/hide toggle ---------- */
+.password-input .toggle-password {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #8a7a6e;
+    font-size: 1rem;
+    padding: 6px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+}
+.password-input .toggle-password:hover { color: #15803D; }
+.password-input input { padding-left: 42px; }
+
 /* ---------- Payment method (modern tiles) ---------- */
 .payment-method { margin-bottom: 20px; }
 .payment-option {
@@ -1996,6 +2029,9 @@ html.dark-mode .alert-success { background: rgba(34,197,94,0.15); color: #86efac
 html.dark-mode .alert-error { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
 html.dark-mode .alert-warning { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.3); }
 html.dark-mode .close-btn { color: var(--td-text-body); }
+html.dark-mode .form-error { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+html.dark-mode .password-input .toggle-password { color: #b9ae9e; }
+html.dark-mode .password-input .toggle-password:hover { color: #86efac; }
 html.dark-mode .breadcrumb { border-bottom-color: var(--td-border-light); }
 html.dark-mode .breadcrumb a { color: var(--td-primary); }
 

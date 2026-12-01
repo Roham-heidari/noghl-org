@@ -167,7 +167,7 @@ def debit_wallet(wallet, amount, type_, description, related_order=None,
     with transaction.atomic():
         wallet = Wallet.objects.select_for_update().get(pk=wallet.pk)
         if wallet.balance < amount:
-            raise ValidationError('موجودی والت کافی نیست.')
+            raise ValidationError('موجودی کیف پول کافی نیست.')
         previous_balance = wallet.balance
         wallet.balance = F('balance') - amount
         wallet.save(update_fields=['balance', 'updated_at'])
@@ -259,7 +259,7 @@ def pay_order_from_wallet(order, customer):
 
         wallet = Wallet.objects.select_for_update().get(user=customer)
         if wallet.balance < total:
-            raise ValidationError('موجودی والت کافی نیست برای پرداخت این سفارش.')
+            raise ValidationError('موجودی کیف پول کافی نیست برای پرداخت این سفارش.')
 
         previous_balance = wallet.balance
         wallet.balance = F('balance') - total
@@ -273,7 +273,7 @@ def pay_order_from_wallet(order, customer):
             amount=total,
             balance_before=previous_balance,
             balance_after=wallet.balance,
-            description=f'پرداخت سفارش {order.order_number} از طریق والت',
+            description=f'پرداخت سفارش {order.order_number} از طریق کیف پول',
             related_order=order,
         )
 
@@ -290,7 +290,7 @@ def pay_order_from_wallet(order, customer):
             refunded_amount=0,
             previous_balance=previous_balance,
             new_balance=wallet.balance,
-            reason=f'پرداخت سفارش {order.order_number} از طریق والت',
+            reason=f'پرداخت سفارش {order.order_number} از طریق کیف پول',
             status='completed',
         )
 
@@ -412,7 +412,7 @@ def refund_cancellation(order, customer, reason='', initiated_by=None,
             notify(
                 customer,
                 f'لغو سفارش {order.order_number}',
-                f'سفرارش شما لغو شد و مبلغ {refund_amount:,} تومان به والت شما واپس گردید.',
+                f'سفرارش شما لغو شد و مبلغ {refund_amount:,} تومان به کیف پول شما واپس گردید.',
                 link=order.get_absolute_url(),
             )
 
@@ -420,7 +420,7 @@ def refund_cancellation(order, customer, reason='', initiated_by=None,
 
         except Exception:
             refund_tx.status = 'failed'
-            refund_tx.failure_reason = 'خطا در به‌روزرسانی موجودی والت'
+            refund_tx.failure_reason = 'خطا در به‌روزرسانی موجودی کیف پول'
             refund_tx.save()
             raise
 
@@ -755,7 +755,7 @@ def submit_inspection(return_request, inspector, result, notes, images=None):
             notify(
                 rr.customer,
                 'استرداد مرجوعی تکمیل شد',
-                f'مبلغ {refund_amount:,} تومان برای مرجوعی «{order_item.product_title}» به والت شما واپس گردید.',
+                f'مبلغ {refund_amount:,} تومان برای مرجوعی «{order_item.product_title}» به کیف پول شما واپس گردید.',
                 link=f'/wallet/returns/{rr.pk}/',
             )
         else:

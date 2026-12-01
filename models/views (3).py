@@ -273,8 +273,8 @@ def checkout(request):
                         # Update local order object so Payment record gets correct status
                         order.payment_status = 'success'
                         order.status = 'paid'
-                        gateway_response = 'پرداخت از طریق والت — در حالة آزمایشی'
-                        success_msg = 'سفارش شما با موفقیت ثبت و از طریق والت پرداخت شد.'
+                        gateway_response = 'پرداخت از طریق کیف پول — در حالة آزمایشی'
+                        success_msg = 'سفارش شما با موفقیت ثبت و از طریق کیف پول پرداخت شد.'
                     except ValidationError as e:
                         messages.error(request, str(e))
                         return render(request, 'orders/checkout.html', {

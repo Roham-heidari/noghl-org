@@ -30,7 +30,7 @@ from .services import (
 
 @login_required
 def wallet_detail(request):
-    """خ페ی والت مشتری: موجودی و تراکنش‌های اخیر"""
+    """خ페ی کیف پول مشتری: موجودی و تراکنش‌های اخیر"""
     wallet, _ = Wallet.objects.get_or_create(user=request.user)
     transactions = wallet.transactions.select_related('related_order').all()[:30]
 
@@ -43,7 +43,7 @@ def wallet_detail(request):
 
 @login_required
 def wallet_charge(request):
-    """شارژ والت توسط مشتری (افزودن موجودی) — شبیه‌سازی، بدون درگاه پرداخت واقعی"""
+    """شارژ کیف پول توسط مشتری (افزودن موجودی) — شبیه‌سازی، بدون درگاه پرداخت واقعی"""
     wallet, _ = Wallet.objects.get_or_create(user=request.user)
 
     if request.method == 'POST':
@@ -62,15 +62,15 @@ def wallet_charge(request):
             with transaction.atomic():
                 charge_wallet(
                     wallet, amount,
-                    f'شارژ والت توسط مشتری — {amount:,} تومان',
+                    f'شارژ کیف پول توسط مشتری — {amount:,} تومان',
                 )
             messages.success(
                 request,
-                f'مبلغ {amount:,} تومان با موفقیت به والت شما اضافه شد.'
+                f'مبلغ {amount:,} تومان با موفقیت به کیف پول شما اضافه شد.'
             )
             return redirect('wallet:wallet_detail')
         except Exception as e:
-            messages.error(request, f'خطا در شارژ والت: {e}')
+            messages.error(request, f'خطا در شارژ کیف پول: {e}')
 
     context = {
         'wallet': wallet,
@@ -80,7 +80,7 @@ def wallet_charge(request):
 
 @login_required
 def wallet_payment(request, order_id):
-    """پرداخت سفارش از طریق والت مشتری"""
+    """پرداخت سفارش از طریق کیف پول مشتری"""
     order = get_object_or_404(Order, pk=order_id, user=request.user)
 
     if request.method != 'POST':
@@ -96,11 +96,11 @@ def wallet_payment(request, order_id):
             pay_order_from_wallet(order, request.user)
         messages.success(
             request,
-            f'سفرارش {order.order_number} با مبلغ {order.total_amount:,} تومان از طریق والت پرداخت شد.'
+            f'سفرارش {order.order_number} با مبلغ {order.total_amount:,} تومان از طریق کیف پول پرداخت شد.'
         )
         return redirect('wallet:wallet_detail')
     except Exception as e:
-        messages.error(request, f'خطا در پرداخت از طریق والت: {e}')
+        messages.error(request, f'خطا در پرداخت از طریق کیف پول: {e}')
         return redirect('orders:order_detail', order_id=order.pk)
 
 
@@ -130,7 +130,7 @@ def order_cancel(request, order_id):
                 )
             messages.success(
                 request,
-                f'سفارش {order.order_number} لغو شد و مبلغ {cancellation.refund_amount:,} تومان به والت شما واپس آمد.'
+                f'سفارش {order.order_number} لغو شد و مبلغ {cancellation.refund_amount:,} تومان به کیف پول شما واپس آمد.'
             )
             return redirect('wallet:wallet_detail')
         except Exception as e:
