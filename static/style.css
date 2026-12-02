@@ -2885,7 +2885,8 @@ html.dark-mode .breadcrumb a { color: var(--td-primary); }
 
 /* --- Product detail --- */
 html.dark-mode .product-detail-layout { background: var(--td-bg-page); }
-html.dark-mode .gallery-main { background: var(--td-bg-soft); border-color: var(--td-border-light); }
+html.dark-mode .detail-gallery {background: var(--td-bg-card);border-color: var(--td-border);}
+html.dark-mode .gallery-main {background: var(--td-bg-soft);border-color: var(--td-border);}
 html.dark-mode .gallery-main img { background: var(--td-input-bg); }
 html.dark-mode .gallery-count { color: var(--td-text-muted); }
 html.dark-mode .gallery-title { color: var(--td-text); }
