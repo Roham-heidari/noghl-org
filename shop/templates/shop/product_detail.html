@@ -10,40 +10,70 @@
         <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline mb-20 d-inline-block" style="margin-bottom:20px; display:inline-block;"><i class="fa-solid fa-arrow-left"></i> بازگشت به لیست محصولات</a>
 
         <div class="product-detail-layout reveal">
-            <!-- Product Images -->
-            <div class="product-gallery">
-                <div class="main-image">
-                    {% if images.first %}
-                        <img id="mainImg" src="{{ images.first.image.url }}" alt="{{ product.title }}" data-zoom="{{ images.first.image.url }}">
-                    {% elif product.image %}
-                        <img id="mainImg" src="{{ product.image.url }}" alt="{{ product.title }}" data-zoom="{{ product.image.url }}">
-                    {% else %}
-                        <div class="product-placeholder big" style="width:100%;height:560px;display:flex;align-items:center;justify-content:center;background:#f3e8d4;"><i class="fa-solid fa-candy-cane" style="font-size:3rem;color:#b45309;"></i></div>
-                    {% endif %}
-                    <div class="zoom-lens" id="zoomLens"></div>
-                    <button class="zoom-btn" id="zoomBtn" title="بزرگنمایی تصویر"><i class="fa-solid fa-search-plus"></i></button>
+            <section class="detail-gallery" aria-label="گالری تصاویر محصول">
+                <div class="gallery-header">
+                    <h3 class="gallery-title">گالری تصاویر</h3>
+                    <span class="gallery-count" id="galleryCount">
+                        {% if images|length > 0 %}۱ از {{ images|length }}{% else %}۰ از ۰{% endif %}
+                    </span>
                 </div>
-                <div class="thumb-list">
-                    {% for image in images %}
-                    <div class="thumb {% if forloop.first %}active{% endif %}" data-src="{{ image.image.url }}" style="background-image: url('{{ image.image.url }}');"></div>
-                    {% empty %}
-                    {% if product.image %}
-                    <div class="thumb active" data-src="{{ product.image.url }}" style="background-image: url('{{ product.image.url }}');"></div>
-                    {% endif %}
-                    {% endfor %}
-                </div>
-                <p class="gallery-hint">کلیک / لمس برای بزرگنمایی تصویر • دابل‌کلیک یا دکمه بزرگنمایی برای صفحه بزرگ</p>
-            </div>
 
-            <!-- Lightbox / Zoom Modal -->
-            <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
-                <button class="lightbox-close" id="lightboxClose" aria-label="بستن"><i class="fa-solid fa-times"></i></button>
-                <div class="lightbox-inner">
-                    <img id="lightboxImg" src="" alt="{{ product.title }}">
+                <div class="gallery-main-wrap">
+                    <div class="gallery-main" role="button" tabindex="0" aria-label="بزرگنمایی تصویر اصلی محصول">
+                        {% with first_image=images|first %}
+                            {% if first_image %}
+                                <img id="mainProductImage"
+                                     src="{{ first_image.image.url }}"
+                                     alt="{{ product.title }}"
+                                     data-zoom="{{ first_image.image.url }}"
+                                     loading="eager">
+                            {% elif product.image %}
+                                <img id="mainProductImage"
+                                     src="{{ product.image.url }}"
+                                     alt="{{ product.title }}"
+                                     data-zoom="{{ product.image.url }}"
+                                     loading="eager">
+                            {% else %}
+                                <div class="product-placeholder">
+                                    <i class="fa-solid fa-candy-cane" style="font-size:3rem;color:#b45309;"></i>
+                                    <p style="margin-top:8px;color:#7a6f66;font-size:0.9rem;">تصویری برای این محصول ثبت نشده است</p>
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+                        <button type="button" class="gallery-zoom-btn" aria-label="بزرگنمایی تصویر اصلی" title="بزرگنمایی">🔍</button>
+                    </div>
+
+                    {% if images|length > 1 %}
+                        <div class="gallery-thumbnails-wrap">
+                            <button type="button" class="thumb-nav thumb-prev" id="thumbPrev" aria-label="تصاویر قبلی" disabled>‹</button>
+                            <div class="gallery-thumbnails">
+                                {% for item in images %}
+                                    <button type="button"
+                                            class="gallery-thumb {% if forloop.first %}active{% endif %}"
+                                            data-image="{{ item.image.url }}"
+                                            data-index="{{ forloop.counter0 }}"
+                                            aria-label="نمایش تصویر {{ forloop.counter }}"
+                                            aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                        <img src="{{ item.image.url }}" alt="{{ product.title }} - تصویر {{ forloop.counter }}">
+                                    </button>
+                                {% endfor %}
+                            </div>
+                            <button type="button" class="thumb-nav thumb-next" id="thumbNext" aria-label="تصاویر بعدی">›</button>
+                        </div>
+                    {% endif %}
                 </div>
-                <button class="lightbox-prev" id="lightboxPrev" aria-label="تصویر قبلی"><i class="fa-solid fa-chevron-left"></i></button>
-                <button class="lightbox-next" id="lightboxNext" aria-label="تصویر بعدی"><i class="fa-solid fa-chevron-right"></i></button>
-                <div class="lightbox-thumbs" id="lightboxThumbs"></div>
+            </section>
+
+            <!-- Lightbox برای نمایش بزرگ تصاویر -->
+            <div class="lightbox" id="imageLightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="نمایش بزرگ تصویر محصول">
+                <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+                <div class="lightbox-content">
+                    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="بستن">✕</button>
+                    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="تصویر قبلی">‹</button>
+                    <img id="lightboxImage" src="" alt="" class="lightbox-image" />
+                    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="تصویر بعدی">›</button>
+                    <div class="lightbox-thumbnails" id="lightboxThumbnails"></div>
+                </div>
             </div>
 
             <!-- Product Info -->
@@ -235,170 +265,146 @@
 
     /* ---------- Gallery: thumbnails + zoom ---------- */
     (function(){
-        const mainImg = document.getElementById('mainImg');
-        const thumbs = document.querySelectorAll('.thumb');
-        const zoomLens = document.getElementById('zoomLens');
-        const zoomBtn = document.getElementById('zoomBtn');
+        const mainImage = document.getElementById('mainProductImage');
+        const thumbnails = document.querySelectorAll('.gallery-thumb');
+        const galleryCount = document.getElementById('galleryCount');
 
-        if (!mainImg) return;
+        let currentIndex = 0;
+        const total = thumbnails.length;
+        const imageSrcs = Array.from(thumbnails).map(t => t.dataset.image);
 
-        // Collect all image sources
-        const imageSrcs = Array.from(thumbs).map(t => t.getAttribute('data-src'));
+        if (!mainImage) return;
 
-        // Thumbnail click → switch main image
-        thumbs.forEach((thumb, idx) => {
-            thumb.addEventListener('click', () => {
-                const src = thumb.getAttribute('data-src');
-                if (!src) return;
-                // Smooth cross-fade
-                mainImg.style.opacity = 0;
-                setTimeout(() => {
-                    mainImg.src = src;
-                    mainImg.setAttribute('data-zoom', src);
-                    mainImg.style.opacity = 1;
-                }, 150);
-                thumbs.forEach(t => t.classList.remove('active'));
-                thumb.classList.add('active');
+        function setMainImage(src, index) {
+            mainImage.style.opacity = '0';
+            setTimeout(() => {
+                mainImage.src = src;
+                mainImage.setAttribute('data-zoom', src);
+                mainImage.style.opacity = '1';
+            }, 120);
+
+            thumbnails.forEach((item, i) => {
+                const active = i === index;
+                item.classList.toggle('active', active);
+                item.setAttribute('aria-pressed', String(active));
+            });
+
+            currentIndex = index;
+            if (galleryCount) galleryCount.textContent = (index + 1) + ' از ' + total;
+            updateThumbNav();
+            scrollThumbIntoView();
+        }
+
+        thumbnails.forEach((button, index) => {
+            button.addEventListener('click', () => {
+                setMainImage(button.dataset.image, index);
             });
         });
 
-        // Hover zoom lens
-        const mainWrap = mainImg.closest('.main-image');
-        if (zoomLens && mainWrap) {
-            mainWrap.addEventListener('mousemove', e => {
-                const rect = mainImg.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                if (x < 0 || x > rect.width || y < 0 || y > rect.height) {
-                    zoomLens.style.display = 'none';
-                    return;
-                }
-                const lensSize = 150;
-                const bgX = -(x * 2 - lensSize / 2);
-                const bgY = -(y * 2 - lensSize / 2);
-                zoomLens.style.display = 'block';
-                zoomLens.style.left = (x - lensSize / 2) + 'px';
-                zoomLens.style.top = (y - lensSize / 2) + 'px';
-                zoomLens.style.backgroundImage = `url('${mainImg.getAttribute('data-zoom') || mainImg.src}')`;
-                zoomLens.style.backgroundSize = (rect.width * 2) + 'px ' + (rect.height * 2) + 'px';
-                zoomLens.style.backgroundPosition = bgX + 'px ' + bgY + 'px';
-            });
-            mainWrap.addEventListener('mouseleave', () => {
-                zoomLens.style.display = 'none';
-            });
+        const thumbPrev = document.getElementById('thumbPrev');
+        const thumbNext = document.getElementById('thumbNext');
+        const thumbsContainer = document.querySelector('.gallery-thumbnails');
+
+        function updateThumbNav() {
+            if (!thumbPrev || !thumbNext) return;
+            thumbPrev.disabled = currentIndex === 0;
+            thumbNext.disabled = currentIndex >= total - 1;
+        }
+        if (thumbPrev) thumbPrev.addEventListener('click', () => {
+            if (currentIndex > 0) setMainImage(thumbnails[currentIndex - 1].dataset.image, currentIndex - 1);
+        });
+        if (thumbNext) thumbNext.addEventListener('click', () => {
+            if (currentIndex < total - 1) setMainImage(thumbnails[currentIndex + 1].dataset.image, currentIndex + 1);
+        });
+
+        function scrollThumbIntoView() {
+            const active = document.querySelector('.gallery-thumb.active');
+            if (active && thumbsContainer) active.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
         }
 
-        // Click / tap to open lightbox (single tap works on phones too)
-        if (zoomBtn && mainWrap) {
-            zoomBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openLightbox();
-            });
-        }
-        mainWrap.addEventListener('dblclick', () => openLightbox());
-        mainWrap.addEventListener('click', () => openLightbox());
+        updateThumbNav();
 
-        // ---------- Lightbox ----------
-        const lightbox = document.getElementById('lightbox');
-        const lightboxImg = document.getElementById('lightboxImg');
+        // Lightbox
+        const lightbox = document.getElementById('imageLightbox');
+        const lightboxImg = document.getElementById('lightboxImage');
         const lightboxClose = document.getElementById('lightboxClose');
+        const lightboxBackdrop = document.getElementById('lightboxBackdrop');
         const lightboxPrev = document.getElementById('lightboxPrev');
         const lightboxNext = document.getElementById('lightboxNext');
-        const lightboxThumbs = document.getElementById('lightboxThumbs');
+        const lightboxThumbnails = document.getElementById('lightboxThumbnails');
 
-        let currentIdx = 0;
+        function openLightbox(index) {
+            currentIndex = index;
+            lightboxImg.src = imageSrcs[index];
+            lightboxImg.alt = thumbnails[index].querySelector('img').alt;
+            lightbox.classList.add('open');
+            lightbox.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            renderLightboxThumbnails();
+            updateLightboxThumb();
+        }
 
-        function buildLightboxThumbs(){
-            if (!lightboxThumbs) return;
-            lightboxThumbs.innerHTML = '';
-            imageSrcs.forEach((src, i) => {
-                const t = document.createElement('div');
-                t.className = 'lightbox-thumb' + (i === currentIdx ? ' active' : '');
-                t.style.backgroundImage = `url('${src}')`;
-                t.addEventListener('click', () => {
-                    currentIdx = i;
-                    updateLightbox();
+        function closeLightbox() {
+            lightbox.classList.remove('open');
+            lightbox.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        function renderLightboxThumbnails() {
+            if (!lightboxThumbnails) return;
+            lightboxThumbnails.innerHTML = '';
+            thumbnails.forEach((thumb, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'lightbox-thumb' + (i === currentIndex ? ' active' : '');
+                const img = document.createElement('img');
+                img.src = thumb.dataset.image;
+                img.alt = thumb.querySelector('img').alt;
+                btn.appendChild(img);
+                btn.addEventListener('click', () => {
+                    lightboxImg.src = thumb.dataset.image;
+                    lightboxImg.alt = thumb.querySelector('img').alt;
+                    currentIndex = i;
+                    updateLightboxThumb();
                 });
-                lightboxThumbs.appendChild(t);
+                lightboxThumbnails.appendChild(btn);
             });
         }
 
-        function updateLightbox(){
-            if (!lightboxImg) return;
-            lightboxImg.src = imageSrcs[currentIdx];
-            buildLightboxThumbs();
+        function updateLightboxThumb() {
+            document.querySelectorAll('.lightbox-thumb').forEach((b, i) => {
+                b.classList.toggle('active', i === currentIndex);
+            });
         }
 
-        let lockScrollY = 0;
-
-        function openLightbox(){
-            if (!lightbox || imageSrcs.length === 0) return;
-            // Lock page scroll so the background cannot scroll (works on iOS Safari too)
-            lockScrollY = window.scrollY || window.pageYOffset || 0;
-            document.body.style.overflow = 'hidden';
-            document.body.style.position = 'fixed';
-            document.body.style.top = `-${lockScrollY}px`;
-            document.body.style.width = '100%';
-
-            currentIdx = imageSrcs.findIndex(src => mainImg.src.endsWith(src));
-            if (currentIdx < 0) currentIdx = 0;
-            updateLightbox();
-            lightbox.style.display = 'flex';
-            lightbox.setAttribute('aria-hidden', 'false');
+        function goLightbox(delta) {
+            currentIndex = (currentIndex + delta + total) % total;
+            lightboxImg.src = imageSrcs[currentIndex];
+            lightboxImg.alt = thumbnails[currentIndex].querySelector('img').alt;
+            updateLightboxThumb();
         }
 
-        function closeLightbox(){
-            if (!lightbox) return;
-            lightbox.style.display = 'none';
-            lightbox.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
-            document.body.style.position = '';
-            document.body.style.top = '';
-            document.body.style.width = '';
-            window.scrollTo(0, lockScrollY);
-        }
+        if (mainImage) mainImage.addEventListener('click', () => {
+            if (total > 0) openLightbox(currentIndex);
+        });
+
+        const zoomBtn = document.querySelector('.gallery-zoom-btn');
+        if (zoomBtn) zoomBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (total > 0) openLightbox(currentIndex);
+        });
 
         if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
-        if (lightboxPrev) lightboxPrev.addEventListener('click', () => {
-            currentIdx = (currentIdx - 1 + imageSrcs.length) % imageSrcs.length;
-            updateLightbox();
-        });
-        if (lightboxNext) lightboxNext.addEventListener('click', () => {
-            currentIdx = (currentIdx + 1) % imageSrcs.length;
-            updateLightbox();
-        });
-        if (lightbox) lightbox.addEventListener('click', e => {
-            if (e.target === lightbox) closeLightbox();
-        });
-        document.addEventListener('keydown', e => {
-            if (lightbox && lightbox.style.display === 'flex') {
-                if (e.key === 'Escape') closeLightbox();
-                if (e.key === 'ArrowLeft') { currentIdx = (currentIdx - 1 + imageSrcs.length) % imageSrcs.length; updateLightbox(); }
-                if (e.key === 'ArrowRight') { currentIdx = (currentIdx + 1) % imageSrcs.length; updateLightbox(); }
-            }
-        });
+        if (lightboxBackdrop) lightboxBackdrop.addEventListener('click', closeLightbox);
+        if (lightboxPrev) lightboxPrev.addEventListener('click', (e) => { e.stopPropagation(); goLightbox(-1); });
+        if (lightboxNext) lightboxNext.addEventListener('click', (e) => { e.stopPropagation(); goLightbox(1); });
 
-        // Swipe left/right inside lightbox to change image (phones)
-        let touchStartX = 0, touchStartY = 0;
-        if (lightbox) {
-            lightbox.addEventListener('touchstart', e => {
-                touchStartX = e.touches[0].clientX;
-                touchStartY = e.touches[0].clientY;
-            }, { passive: true });
-            lightbox.addEventListener('touchend', e => {
-                if (lightbox.style.display !== 'flex') return;
-                const dx = e.changedTouches[0].clientX - touchStartX;
-                const dy = e.changedTouches[0].clientY - touchStartY;
-                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 45) {
-                    if (dx > 0) {
-                        currentIdx = (currentIdx - 1 + imageSrcs.length) % imageSrcs.length;
-                    } else {
-                        currentIdx = (currentIdx + 1) % imageSrcs.length;
-                    }
-                    updateLightbox();
-                }
-            }, { passive: true });
-        }
+        document.addEventListener('keydown', (e) => {
+            if (!lightbox.classList.contains('open')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') goLightbox(-1);
+            if (e.key === 'ArrowRight') goLightbox(1);
+        });
     })();
 
     /* ---------- Weight variant selector ---------- */
