@@ -80,10 +80,19 @@
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="cart-count">{{ cart_item_count }}</span>
                     </a>
+                    <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="باز و بسته کردن منو" aria-expanded="false">
+                        <span class="hamburger">
+                            <span class="hamburger-line"></span>
+                            <span class="hamburger-line"></span>
+                            <span class="hamburger-line"></span>
+                        </span>
+                    </button>
                     <button id="themeToggle" class="icon-btn" title="تغییر تم (تاریک / روشن)" aria-label="تغییر تم" style="background:rgba(21,128,61,0.08); border:1px solid rgba(21,128,61,0.18); color:#15803D; width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center;">
                         <i class="fa-regular fa-moon"></i>
                     </button>
                 </div>
+                <!-- Mobile nav backdrop/overlay -->
+                <div class="mobile-nav-overlay" onclick="closeMobileNav()"></div>
             </div>
         </div>
     </header>
@@ -141,22 +150,40 @@
     </footer>
 
     <script>
-        // Mobile menu toggle
+        // Mobile menu toggle with hamburger→X animation, scroll lock, auto-close
         const mobileMenuBtn = document.getElementById('mobileMenuBtn');
         const mainNav = document.querySelector('.main-nav');
+        const hamburger = mobileMenuBtn ? mobileMenuBtn.querySelector('.hamburger') : null;
+
+        function openMobileNav() {
+            if (mainNav) mainNav.classList.add('nav-open');
+            if (document.body) document.body.classList.add('nav-open');
+            if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'true');
+            if (hamburger) hamburger.classList.add('active');
+        }
+
+        function closeMobileNav() {
+            if (mainNav) mainNav.classList.remove('nav-open');
+            if (document.body) document.body.classList.remove('nav-open');
+            if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            if (hamburger) hamburger.classList.remove('active');
+        }
+
         if (mobileMenuBtn && mainNav) {
             mobileMenuBtn.addEventListener('click', () => {
-                mainNav.classList.toggle('nav-open');
-                document.body.classList.toggle('nav-open');
+                const isOpen = mainNav.classList.contains('nav-open');
+                if (isOpen) closeMobileNav(); else openMobileNav();
             });
         }
 
         // Close mobile nav when clicking a link
         document.querySelectorAll('.main-nav a').forEach(a => {
-            a.addEventListener('click', () => {
-                if (mainNav) mainNav.classList.remove('nav-open');
-                document.body.classList.remove('nav-open');
-            });
+            a.addEventListener('click', closeMobileNav);
+        });
+
+        // Close mobile nav on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMobileNav();
         });
 
         // Reveal on scroll
