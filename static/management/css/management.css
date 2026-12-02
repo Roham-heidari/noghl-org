@@ -846,7 +846,17 @@ html.dark-mode .mg-topbar {
     .mg-card-body { padding: 16px; }
     .mg-table-wrap { font-size: 0.8rem; }
     .mg-table th, .mg-table td { padding: 8px 10px; }
-    .mg-page-header { flex-direction: column; align-items: flex-start; }
+    .mg-page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .mg-page-header h2 { font-size: 1.25rem; }
+    .mg-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
+    }
+    .mg-table th, .mg-table td {
+        white-space: nowrap;
+    }
 }
 
 /* ---------- Management: smaller mobile breakpoints ---------- */
@@ -870,11 +880,107 @@ html.dark-mode .mg-topbar {
     .mg-stat-value { font-size: 1.2rem; }
     .mg-card-body { padding: 12px; }
 }
+
+/* ---------- Management sidebar overlay / backdrop ---------- */
+.mg-sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 140;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+.mg-sidebar-overlay.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* ---------- Management scroll lock ---------- */
+body.mg-sidebar-open {
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+    touch-action: none;
+}
+
+/* ---------- Management tables horizontal scroll on mobile ---------- */
 @media (max-width: 320px) {
     .mg-content { padding: 10px; }
     .mg-stat-value { font-size: 1.1rem; }
     .mg-page-header h2 { font-size: 1.15rem; }
     .mg-btn { padding: 7px 14px; font-size: 0.8rem; }
+}
+
+/* ---------- Management: mobile-specific enhancements ---------- */
+@media (max-width: 640px) {
+    /* Stack 2-column charts rows on mobile */
+    .mg-charts-row {
+        grid-template-columns: 1fr !important;
+    }
+    /* User dropdown positioned to stay within viewport on mobile (RTL) */
+    .mg-user-menu {
+        left: auto !important;
+        right: 0 !important;
+        transform: translateX(-10px) !important;
+        min-width: 170px;
+    }
+    .mg-user-dropdown.open .mg-user-menu {
+        opacity: 1;
+        visibility: visible;
+    }
+    /* Topbar action grouping on narrow screens */
+    .mg-topbar-right {
+        gap: 8px;
+    }
+    .mg-user-btn {
+        padding: 6px 8px;
+        font-size: 0.8rem;
+        gap: 4px;
+    }
+    .mg-user-name { display: none; }
+}
+
+@media (max-width: 430px) {
+    /* Filter bar: stack form elements full-width on small screens */
+    .mg-filter-bar form {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .mg-filter-bar form > * {
+        width: 100%;
+    }
+    .mg-filter-bar form button,
+    .mg-filter-bar form .mg-btn {
+        width: 100%;
+        justify-content: center;
+    }
+    .mg-filter-bar .mg-filter-label {
+        font-size: 0.8rem;
+    }
+    /* Breadcrumb wraps on mobile */
+    .mg-breadcrumb-list {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    .mg-breadcrumb-list li {
+        font-size: 0.75rem;
+    }
+    /* Page header actions stack */
+    .mg-page-header {
+        align-items: flex-start !important;
+    }
+    .mg-page-header > div {
+        margin-bottom: 10px;
+    }
+}
+
+/* Hide sidebar toggle on desktop where sidebar is always visible */
+@media (min-width: 901px) {
+    .mg-sidebar-toggle { display: none; }
 }
 
 /* Scrollbar */

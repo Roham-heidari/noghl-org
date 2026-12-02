@@ -167,6 +167,8 @@
             if (document.body) document.body.classList.remove('nav-open');
             if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
             if (hamburger) hamburger.classList.remove('active');
+            // Reset all open dropdowns so they start closed next time
+            document.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
         }
 
         if (mobileMenuBtn && mainNav) {
@@ -198,15 +200,27 @@
         }, observerOptions);
         document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-        // دسته‌بندی درایوپان (باز و بسته با کلیک)
+        // دسته‌بندی درایوپان (باز و بسته با کلیک — موبایل: تپ، دسکتاپ: هور)
         document.querySelectorAll('.nav-dropdown-toggle').forEach(toggle => {
             toggle.addEventListener('click', (e) => {
-                e.preventDefault();
+                e.stopPropagation();
                 const parent = toggle.closest('.nav-dropdown');
+                const isOpen = parent.classList.contains('open');
+
+                // ببندد منوهای دیگر قبل از باز کردن این مورد
+                document.querySelectorAll('.nav-dropdown.open').forEach(d => {
+                    if (d !== parent) d.classList.remove('open');
+                });
+
                 parent.classList.toggle('open');
+
+                // در موبایل، لینک toggle را غیرفعال کند (فقط زیرمنو را باز/بسته کند)
+                if (window.innerWidth <= 640) {
+                    e.preventDefault();
+                }
             });
         });
-        // بسته کردن منو وقتی کلیک می‌شود بیرون از دستورالعمل
+        // بسته کردن زیرمنوها وقتی کلیک می‌شود بیرون از منو
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.nav-dropdown')) {
                 document.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));

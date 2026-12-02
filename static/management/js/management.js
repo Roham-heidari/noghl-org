@@ -9,21 +9,38 @@
     // ---------- Sidebar toggle (mobile) ----------
     const sidebarToggle = document.getElementById('mgSidebarToggle');
     const sidebar = document.querySelector('.mg-sidebar');
+    const sidebarOverlay = document.querySelector('.mg-sidebar-overlay');
     if (sidebarToggle && sidebar) {
         sidebarToggle.addEventListener('click', () => {
             sidebar.classList.toggle('open');
             document.body.classList.toggle('mg-sidebar-open');
+            if (sidebarOverlay) sidebarOverlay.classList.toggle('open');
         });
+    }
+
+    // Close sidebar on overlay click
+    if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', closeMgSidebar);
     }
 
     // Close sidebar when clicking outside (mobile)
     document.addEventListener('click', (e) => {
         if (sidebar && sidebar.classList.contains('open') &&
             !sidebar.contains(e.target) && !sidebarToggle.contains(e.target)) {
-            sidebar.classList.remove('open');
-            document.body.classList.remove('mg-sidebar-open');
+            closeMgSidebar();
         }
     });
+
+    // Close sidebar when clicking a nav link
+    document.querySelectorAll('.mg-nav a').forEach(link => {
+        link.addEventListener('click', closeMgSidebar);
+    });
+
+    function closeMgSidebar() {
+        if (sidebar) sidebar.classList.remove('open');
+        if (document.body) document.body.classList.remove('mg-sidebar-open');
+        if (sidebarOverlay) sidebarOverlay.classList.remove('open');
+    }
 
     // ---------- User dropdown ----------
     const userBtn = document.getElementById('mgUserBtn');

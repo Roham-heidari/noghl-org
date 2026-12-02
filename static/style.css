@@ -1963,6 +1963,50 @@ body.nav-open {
     touch-action: none;
 }
 
+/* ---------- Mobile dropdown menus in hamburger drawer (≤640px) ---------- */
+@media (max-width: 640px) {
+    .nav-dropdown-menu {
+        position: static;
+        right: auto;
+        top: auto;
+        width: 100%;
+        min-width: auto;
+        border: none;
+        box-shadow: none;
+        background: #f7f4ee;
+        margin-top: 8px;
+        border-radius: 8px;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition: none;
+        padding: 0;
+        display: none;
+    }
+    .nav-dropdown.open .nav-dropdown-menu {
+        display: block;
+        animation: slideDown 0.3s ease;
+    }
+    .nav-dropdown-menu a {
+        display: block;
+        padding: 10px 16px;
+        font-size: 0.9rem;
+        border-radius: 0;
+        white-space: normal;
+    }
+    .nav-dropdown-menu a:hover {
+        background: #f0f7ee;
+        color: #15803D;
+    }
+    .nav-dropdown-toggle i {
+        transition: transform 0.25s ease;
+        display: inline-block;
+    }
+    .nav-dropdown.open > .nav-dropdown-toggle i {
+        transform: rotate(180deg);
+    }
+}
+
 /* ---------- Mobile: 430px ---------- */
 @media (max-width: 430px) {
     .container { padding: 0 14px; }
