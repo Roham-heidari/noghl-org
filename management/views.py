@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.db import transaction
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -1004,105 +1005,184 @@ def return_request_decision(request, pk):
     return redirect('management:return_request_detail', pk=pk)
 
 
+
+
 @manager_required
 @require_POST
 def return_status_update(request, pk):
-    """تغییر وضعیت درخواست مرجوعی توسط مدیر (مثل صفحه سفارشات)"""
-    from wallet.models import ReturnRequest, ReturnStatusHistory, Wallet, RefundTransaction, RefundPolicy
+    from wallet.models import (
+        ReturnRequest,
+        ReturnStatusHistory,
+        Wallet,
+        RefundTransaction,
+        RefundPolicy,
+    )
     from wallet.services import notify, credit_wallet
 
-    rr = get_object_or_404(ReturnRequest, pk=pk)
-    new_status = request.POST.get('status', '').strip()
-    note = request.POST.get('note', '').strip()
+    notification_data = None
 
-    valid_codes = dict(ReturnRequest.STATUS_CHOICES)
-    if new_status not in valid_codes:
-        messages.error(request, 'وضعیت انتخاب شده نامعتبر است.')
-        return redirect('management:return_request_detail', pk=pk)
-
-    old_status = rr.status
-    if new_status == old_status:
-        messages.info(request, 'وضعیت تغییر نکرده است.')
-        return redirect('management:return_request_detail', pk=pk)
-
-    rr.status = new_status
-    if new_status == 'approved':
-        rr.reviewed_by = request.user
-        rr.reviewed_at = timezone.now()
-    if new_status == 'rejected':
-        rr.rejection_reason = note or rr.rejection_reason
-        rr.reviewed_by = request.user
-        rr.reviewed_at = timezone.now()
-
-    # Credit wallet when return is refunded (only once, using configured percentage)
-    if new_status == 'refunded' and not rr.wallet_transaction:
-        order_item = rr.order_item
-        policy = RefundPolicy.get_active()
-        refund_amount = order_item.line_total * policy.approved_return_percent // 100
-
-        wallet = Wallet.objects.select_for_update().get(user=rr.customer)
-        wallet_tx = credit_wallet(
-            wallet, refund_amount, 'refund_return',
-            f'استرداد مرجوعی «{order_item.product_title}» سفارش {rr.order.order_number}',
-            related_order=rr.order,
-            related_return_request=rr,
+    with transaction.atomic():
+        rr = get_object_or_404(
+            ReturnRequest.objects.select_for_update(),
+            pk=pk
         )
 
-        RefundTransaction.objects.create(
-            idempotency_key=uuid.uuid4(),
-            status='completed',
-            type='return',
-            original_amount=order_item.line_total,
-            refunded_amount=refund_amount,
-            reason='استرداد مرجوعی پس از تغییر وضعیت به استرداده شد',
-            related_order=rr.order,
-            related_order_item=order_item,
-            related_return_request=rr,
-            policy_version=policy.version,
-            initiated_by=request.user,
-            completed_at=timezone.now(),
-            wallet_transaction=wallet_tx,
+        new_status = request.POST.get('status', '').strip()
+        note = request.POST.get('note', '').strip()
+
+        valid_codes = dict(ReturnRequest.STATUS_CHOICES)
+
+        if new_status not in valid_codes:
+            messages.error(request, 'وضعیت انتخاب‌شده معتبر نیست.')
+            return redirect('management:return_detail', pk=pk)
+
+        old_status = rr.status
+
+        if new_status == old_status:
+            messages.info(request, 'این درخواست از قبل همین وضعیت را دارد.')
+            return redirect('management:return_detail', pk=pk)
+
+        if new_status == 'refunded':
+
+            # فقط درخواست دریافت‌شده یا در حال بازبینی
+            # اجازه ورود به مرحله استرداد دارد.
+            if old_status not in ('received', 'under_inspection'):
+                messages.error(
+                    request,
+                    'این درخواست هنوز شرایط لازم برای استرداد را ندارد.'
+                )
+                return redirect('management:return_detail', pk=pk)
+
+            # جلوگیری از استرداد دوباره از مسیرهای مختلف
+            existing_refund = (
+                RefundTransaction.objects.select_for_update()
+                .filter(
+                    related_return_request=rr,
+                    type='return'
+                )
+                .first()
+            )
+
+            if rr.wallet_transaction_id or existing_refund:
+                messages.error(
+                    request,
+                    'برای این مرجوعی سابقه تراکنش استرداد وجود دارد. '
+                    'برای جلوگیری از واریز تکراری، عملیات انجام نشد.'
+                )
+                return redirect('management:return_detail', pk=pk)
+
+            order_item = rr.order_item
+            policy = RefundPolicy.get_active()
+
+            refund_amount = (
+                order_item.line_total
+                * policy.approved_return_percent
+                // 100
+            )
+
+            if refund_amount <= 0:
+                messages.error(
+                    request,
+                    'مبلغ استرداد صفر یا نامعتبر است؛ عملیات انجام نشد.'
+                )
+                return redirect('management:return_detail', pk=pk)
+
+            wallet = Wallet.objects.select_for_update().get(
+                user=rr.customer
+            )
+
+            # ایجاد رکورد استرداد
+            refund_tx = RefundTransaction.objects.create(
+                idempotency_key=uuid.uuid4(),
+                status='processing',
+                type='return',
+                original_amount=order_item.line_total,
+                refunded_amount=refund_amount,
+                reason='استرداد مرجوعی پس از تغییر وضعیت توسط مدیر',
+                related_order=rr.order,
+                related_order_item=order_item,
+                related_return_request=rr,
+                policy_version=policy.version,
+                initiated_by=request.user,
+            )
+
+            # افزایش موجودی کیف پول
+            wallet_tx = credit_wallet(
+                wallet,
+                refund_amount,
+                'refund_return',
+                f'استرداد مرجوعی «{order_item.product_title}» '
+                f'سفارش {rr.order.order_number}',
+                related_order=rr.order,
+                related_return_request=rr,
+            )
+
+            refund_tx.status = 'completed'
+            refund_tx.completed_at = timezone.now()
+            refund_tx.wallet_transaction = wallet_tx
+            refund_tx.save(
+                update_fields=[
+                    'status',
+                    'completed_at',
+                    'wallet_transaction',
+                    'updated_at',
+                ]
+            )
+
+            rr.refund_amount = refund_amount
+            rr.wallet_transaction = wallet_tx
+            rr.status = 'refunded'
+
+            order_item.status = 'returned'
+            order_item.save(update_fields=['status'])
+
+            notification_data = (
+                rr.customer,
+                'استرداد مرجوعی تکمیل شد',
+                f'مبلغ {refund_amount:,} تومان برای مرجوعی '
+                f'«{order_item.product_title}» به کیف پول شما اضافه شد.',
+                f'/wallet/returns/{rr.pk}/',
+            )
+
+        else:
+            rr.status = new_status
+
+            if new_status == 'approved':
+                rr.reviewed_by = request.user
+                rr.reviewed_at = timezone.now()
+
+            elif new_status == 'rejected':
+                rr.rejection_reason = note or rr.rejection_reason
+                rr.reviewed_by = request.user
+                rr.reviewed_at = timezone.now()
+
+        rr.save()
+
+        ReturnStatusHistory.objects.create(
+            return_request=rr,
+            from_status=old_status,
+            to_status=new_status,
+            changed_by=request.user,
+            note=note,
         )
 
-        rr.refund_amount = refund_amount
-        rr.wallet_transaction = wallet_tx
-        order_item.status = 'returned'
-        order_item.save(update_fields=['status'])
-
-    rr.save()
-
-    ReturnStatusHistory.objects.create(
-        return_request=rr, from_status=old_status, to_status=new_status,
-        changed_by=request.user, note=note or f'وضعیت تغییر یافت به {rr.get_status_display()}',
-    )
-
-    # Notify customer of the change
-    if new_status == 'refunded' and rr.refund_amount:
-        notify(
-            rr.customer,
-            'استرداد مرجوعی تکمیل شد',
-            f'مبلغ {rr.refund_amount:,} تومان برای مرجوعی «{rr.order_item.product_title}» به کیف پول شما واپس گردید.',
-            link=f'/wallet/returns/{rr.pk}/',
-        )
-    else:
-        notify(
-            rr.customer,
-            'وضعیت درخواست مرجوعی تغییر کرد',
-            f'وضعیت درخواست مرجوعی شما برای سفارش {rr.order.order_number} به «{rr.get_status_display()}» تغییر یافت.',
-            link=f'/wallet/returns/{rr.pk}/',
-        )
-
-    if new_status == 'refunded' and rr.refund_amount:
+    # اعلان فقط بعد از موفقیت تراکنش دیتابیس
+    if notification_data:
+        notify(*notification_data)
         messages.success(
             request,
-            f'وضعیت درخواست مرجوعی #{rr.pk} به «{rr.get_status_display()}» تغییر یافت و مبلغ {rr.refund_amount:,} تومان به کیف پول مشتری واریز شد.'
+            'استرداد با موفقیت انجام شد و مبلغ به کیف پول اضافه شد.'
         )
     else:
-        messages.success(
-            request, f'وضعیت درخواست مرجوعی #{rr.pk} به «{rr.get_status_display()}» تغییر یافت.'
+        notify(
+            rr.customer,
+            'تغییر وضعیت درخواست مرجوعی',
+            f'وضعیت درخواست مرجوعی شما به «{valid_codes[new_status]}» تغییر کرد.',
+            link=f'/wallet/returns/{rr.pk}/',
         )
-    return redirect('management:return_request_detail', pk=pk)
+        messages.success(request, 'وضعیت درخواست با موفقیت تغییر کرد.')
 
+    return redirect('management:return_detail', pk=pk)
 
 @manager_required
 @require_POST
