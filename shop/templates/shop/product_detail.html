@@ -98,11 +98,11 @@
                     <div class="detail-buy">
                         {% if product.is_in_stock %}
                             {% if weight_variants %}
-                            <div class="weight-variant-selector" style="margin:16px 0; padding:14px; background:#faf6f0; border:1px solid #e7dccf; border-radius:12px;">
+                            <div class="weight-variant-selector" style="margin:16px 0; padding:14px; background:#2d221d; border:1px solid #e7dccf; border-radius:12px;">
                                 <label style="display:block; font-weight:700; color:#2d221d; margin-bottom:10px; font-size:0.95rem;">
                                     <i class="fa-solid fa-weight-scale" style="margin-right:6px;"></i> انتخاب وزن و قیمت:
                                 </label>
-                                <select name="weight_option" id="weightOptionSelect" style="width:100%; padding:10px; border:1px solid #d4c3b0; border-radius:8px; font-size:0.95rem; background:#fff; color:#2d221d;">
+                                <select name="weight_option" id="weightOptionSelect" style="width:100%; padding:10px; border:1px solid #d4c3b0; border-radius:8px; font-size:0.95rem; background:#2d221d; color:#2d221d;">
                                     <option value="">انتخاب وزن...</option>
                                     {% for variant in weight_variants %}
                                     <option value="{{ variant.id }}" data-weight="{{ variant.weight_grams }}" data-price="{{ variant.price_toman }}">

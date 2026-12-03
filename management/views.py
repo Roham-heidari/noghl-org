@@ -1182,7 +1182,7 @@ def return_status_update(request, pk):
         )
         messages.success(request, 'وضعیت درخواست با موفقیت تغییر کرد.')
 
-    return redirect('management:return_detail', pk=pk)
+    return redirect('management:return_request_detail', pk=pk)
 
 @manager_required
 @require_POST

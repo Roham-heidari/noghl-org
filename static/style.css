@@ -743,7 +743,7 @@ button {
 }
 
 /* ---------- Product detail gallery (modern, RTL) ---------- */
-/* Theme tokens used by the detail page (site uses --td-*; these are the --dk-*/--primary tokens the pasted style needs) */
+ /* Theme tokens used by the detail page site uses --td-*; these are the --dk-*//*--primary tokens the pasted style needs */
 :root {
   --dk-white: #ffffff;
   --dk-border: #e2e6e8;
@@ -2885,7 +2885,7 @@ html.dark-mode .breadcrumb a { color: var(--td-primary); }
 
 /* --- Product detail --- */
 html.dark-mode .product-detail-layout { background: var(--td-bg-page); }
-html.dark-mode .detail-gallery {background: var(--td-bg-card);border-color: var(--td-border);}
+html.dark-mode .detail-gallery {background-color: #1d1814;border-color: var(--td-border);}
 html.dark-mode .gallery-main {background: var(--td-bg-soft);border-color: var(--td-border);}
 html.dark-mode .gallery-main img { background: var(--td-input-bg); }
 html.dark-mode .gallery-count { color: var(--td-text-muted); }
