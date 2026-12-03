@@ -1051,7 +1051,7 @@ def return_status_update(request, pk):
                     request,
                     'این درخواست هنوز شرایط لازم برای استرداد را ندارد.'
                 )
-                return redirect('management:return_detail', pk=pk)
+                return redirect('management:return_request_detail', pk=pk)
 
             # جلوگیری از استرداد دوباره از مسیرهای مختلف
             existing_refund = (
