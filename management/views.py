@@ -1034,13 +1034,13 @@ def return_status_update(request, pk):
 
         if new_status not in valid_codes:
             messages.error(request, 'وضعیت انتخاب‌شده معتبر نیست.')
-            return redirect('management:return_detail', pk=pk)
+            return redirect('management:return_request_detail', pk=pk)
 
         old_status = rr.status
 
         if new_status == old_status:
             messages.info(request, 'این درخواست از قبل همین وضعیت را دارد.')
-            return redirect('management:return_detail', pk=pk)
+            return redirect('management:return_request_detail', pk=pk)
 
         if new_status == 'refunded':
 
@@ -1069,7 +1069,7 @@ def return_status_update(request, pk):
                     'برای این مرجوعی سابقه تراکنش استرداد وجود دارد. '
                     'برای جلوگیری از واریز تکراری، عملیات انجام نشد.'
                 )
-                return redirect('management:return_detail', pk=pk)
+                return redirect('management:return_request_detail', pk=pk)
 
             order_item = rr.order_item
             policy = RefundPolicy.get_active()
@@ -1085,7 +1085,7 @@ def return_status_update(request, pk):
                     request,
                     'مبلغ استرداد صفر یا نامعتبر است؛ عملیات انجام نشد.'
                 )
-                return redirect('management:return_detail', pk=pk)
+                return redirect('management:return_request_detail', pk=pk)
 
             wallet = Wallet.objects.select_for_update().get(
                 user=rr.customer
