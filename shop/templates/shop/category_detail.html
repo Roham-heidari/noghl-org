@@ -18,13 +18,20 @@
         </div>
 
         <div class="filter-bar reveal">
-            <label style="font-size:0.88rem; font-weight:600; color:#3d342e;">مرتب‌سازی:</label>
+            <form action="{{ category.get_absolute_url }}" method="get" class="search-sort-form catalog-sort-form">
+            {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+            <label for="sortSelect">مرتب‌سازی:</label>
             <select name="sort" class="sort-select" id="sortSelect">
+                {% if q %}<option value="relevance" {% if sort == 'relevance' %}selected{% endif %}>مرتبط‌ترین</option>{% endif %}
                 <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>جدیدترین</option>
                 <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>قیمت: کم به زیاد</option>
                 <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>قیمت: زیاد به کم</option>
             </select>
+            <button type="submit" class="search-sort-apply">اعمال</button>
+            </form>
         </div>
+
+        {% if q %}<p class="catalog-search-context">نتایج برای «{{ q }}» <a href="{{ category.get_absolute_url }}">پاک کردن جستجو ×</a></p>{% endif %}
 
         <div class="product-grid" id="productGrid">
             {% for product in products %}
@@ -33,20 +40,10 @@
             <div class="empty-state reveal">
                 <i class="fa-regular fa-face-sad-tear"></i>
                 <h3>محصولی یافت نشد</h3>
-                <p>در این دسته‌بندی محصولی ثبت نشده است.</p>
+                <p>{% if query_error %}{% include 'includes/search_error.html' %}{% elif q %}در این دسته‌بندی محصولی مطابق جستجوی شما پیدا نشد.{% else %}در این دسته‌بندی محصولی ثبت نشده است.{% endif %}</p>
             </div>
             {% endfor %}
         </div>
     </div>
 </section>
 {% endblock content %}
-
-{% block extra_js %}
-<script>
-    document.getElementById('sortSelect').addEventListener('change', function() {
-        const url = new URL(window.location.href);
-        url.searchParams.set('sort', this.value);
-        window.location.href = url.toString();
-    });
-</script>
-{% endblock extra_js %}

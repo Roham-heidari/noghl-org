@@ -8,8 +8,18 @@
     <div class="search-page-intro">
         <div class="container search-page-head">
             <h1>طعم دلخواهتان را پیدا کنید</h1>
-            <p class="search-page-description">از نقل و حلوا تا عرقیات گیاهی؛ نام محصول، طعم یا دسته‌بندی را جستجو کنید.</p>
+            <p class="search-page-description">از نقل و حلوا تا عرقیات گیاهی؛ با نام، طعم یا وزن، انتخابتان را پیدا کنید.</p>
             {% include 'includes/search.html' with variant='page' search_id='searchPage' %}
+            <div class="search-examples" aria-label="نمونه‌های جستجو">
+                <span>امتحان کنید:</span>
+                <a href="{% url 'shop:search' %}?q={{ 'نقل گردویی'|urlencode }}">نقل گردویی</a>
+                <a href="{% url 'shop:search' %}?q={{ 'حلوا'|urlencode }}">حلوا</a>
+                <a href="{% url 'shop:search' %}?q={{ '۵۰۰ گرم'|urlencode }}">۵۰۰ گرم</a>
+            </div>
+            <details class="search-help">
+                <summary>راهنمای جستجوی دقیق‌تر</summary>
+                <p>چند واژه را کنار هم بنویسید، برای وزن از «۵۰۰ گرم» استفاده کنید یا یک عبارت را داخل گیومه بگذارید. «حاوی گردو» و «بدون گردو» فقط با اطلاعات صریح ثبت‌شده در محصول تطبیق داده می‌شوند؛ برای حساسیت غذایی، ترکیبات محصول را بررسی کنید.</p>
+            </details>
         </div>
     </div>
     <div class="container search-page-content">
@@ -75,7 +85,10 @@
         {% else %}
         <div class="search-empty-state">
             <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="21" cy="21" r="13"/><path d="m31 31 10 10M16 21h10"/></svg>
-            {% if q %}
+            {% if query_error %}
+            <h2>عبارت جستجو را بررسی کنید</h2>
+            <p>{% include 'includes/search_error.html' %}</p>
+            {% elif q %}
             <h2>محصولی پیدا نشد</h2>
             <p>برای «{{ q }}» نتیجه‌ای پیدا نکردیم. املای عبارت را بررسی کنید یا کلمات کمتری بنویسید.</p>
             {% else %}

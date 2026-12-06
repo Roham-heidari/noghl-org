@@ -54,27 +54,64 @@ are also separate from runtime source.
 | `GET /shop/search/?q=…` | Server-rendered results; category filter; relevance, newest, or sale-price sorting; 12 products per page. Query/filter/sort parameters survive pagination. |
 | `GET /shop/search/suggest/?q=…` | JSON containing the query, full match count, up to six product previews, and up to four category links. Products include title, URL, image, displayed price/unit, category, and stock status. Gallery images provide a fallback when the primary image is absent. |
 | `GET /shop/products/?q=…` | Existing catalog search uses the same queryset and defaults to relevance when a query is supplied. |
+| `GET /shop/category/<slug>/?q=…` | Category-scoped search uses the same matching rules and supports relevance and price/newest sorting. Catalog category links and native GET sort forms preserve search terms. |
 
-`ProductQuerySet.search` in `shop/models.py` normalizes Persian/Arabic yeh and kaf,
-including mixed keyboard input, and treats half-spaces as word separators.
-Every search word must occur in at least one of the product title, short/full
-description, or category title fields. Title matches rank first. Queries are
-bounded to 100 characters/eight unique words; blank or punctuation-only searches
-return no products. The public search routes exclude inactive products and
-categories. Sale-price sorting matches the valid discount shown to shoppers and
-uses a stable tie-breaker.
+`ProductQuerySet.search` in `shop/models.py` uses the shared intent parser in
+`shop/search.py`. It normalizes Persian/Arabic yeh, kaf, digits, diacritics, and
+half-spaces. Every criterion is mandatory. Words match complete words and a small,
+reviewed set of culinary forms, rather than arbitrary substrings; quoted phrases
+must remain adjacent in one field. Matching reads product titles, short/full
+descriptions and category titles. The current data model has no tags field.
+Explicit ingredient requests require recorded ingredient evidence; absence needs
+an explicit absence statement. Uncertain or contradictory claims are excluded.
+Weights match the stored product weight or a recorded weight variant, not a
+number mentioned in promotional text. Title matches rank first.
+
+Queries exceeding 100 characters/eight criteria, incomplete operators, and broken
+quotes return no matches instead of silently dropping requirements. The views
+and suggestion JSON expose `query_error` for readable correction guidance.
+Blank searches return no products. Public search excludes inactive products and
+categories. Sale-price sorting matches the displayed valid discount and uses a
+stable tie-breaker. All filtering stays in the database, with SQLite scalar
+functions and PostgreSQL regex/normalization expressions; no catalog scan is
+performed in application code.
 
 `noghl/templates/includes/search.html` is reused in desktop navigation, the mobile
 search row, and the results page. `static/search.css` uses the existing brand/theme
 tokens. `static/js/search.js` adds debounced previews, request cancellation,
 loading/empty/error feedback, clear, arrow-key selection, Enter, Escape, and
 Ctrl/Cmd+K or `/` focus shortcuts. Regular GET forms provide the no-JavaScript
-fallback. Search icons are inline SVGs. `shop/tests.py` holds search regressions.
+fallback. It also provides literal matching-word highlighting and up to five
+recent searches stored in the current browser, with a clear-history control.
+Blocked or malformed browser storage does not prevent search. The results page
+includes real query examples and a collapsible guide. Search icons are inline
+SVGs. `shop/tests.py` and `shop/test_search_intent.py` hold search regressions.
 
 The search work extends the existing unfinished models/views/routes and shared
 form rather than replacing the application stack. It adds no dependency, schema
 migration, or external index. Matching currently uses normalized database
-substring queries; it does not provide typo correction or a full-text index.
+word/phrase regex queries; it does not provide arbitrary natural-language
+reasoning, typo correction, or a full-text index. Accuracy depends on the
+information recorded in the catalog.
+
+## Shared product gallery
+
+`shop/templates/shop/includes/product_gallery.html` is used by the common product
+detail template, so every product receives the same gallery. Its styles and
+behavior live in `static/product-gallery.css` and `static/js/product-gallery.js`.
+The gallery is centered above the existing product information, with a 640px
+maximum width and a stable 4:3 stage that shrinks to fit the viewport. Images use
+contain sizing, preserving the complete photograph. Main/gallery duplicates are
+removed from navigation.
+
+Customers can use thumbnails, previous/next controls, arrow/Home/End keys, touch
+swipes, and mouse dragging. The thumbnail strip also scrolls/drags when needed.
+A native dialog provides enlarged viewing, zoom, bounded pointer or keyboard
+panning, reset, Escape closing, focus containment/restoration, and scroll locking.
+Reduced motion, single-image/empty/broken-image states, and multiple independent
+gallery instances are handled. Without JavaScript or native dialog support,
+image links still open the originals. Existing weight selection, price, cart,
+reviews, and related-product flows remain in the product detail template.
 
 ## Existing work and integration boundaries
 
@@ -88,17 +125,21 @@ import `dotenv`, while the current dependency file does not explicitly list
 `python-dotenv`. These are existing deployment/integration considerations, outside
 the search implementation.
 
-## Search verification
+## Search and gallery verification
 
 Verified on December 6, 2026:
 
-- All **32 Django tests pass**, including 16 search regressions, using an isolated
+- All **59 Django tests pass**, including 43 search regressions, using an isolated
   SQLite test database. The existing application database and uploaded media were
   not changed.
-- **89 browser interaction checks pass** in headless Edge at 320, 390, 768, 1024,
-  and 1440 pixels. Coverage includes suggestions, image loading, keyboard
-  selection, dismissal, delayed-response cancellation, native GET submission,
-  category/sort parameters, viewport fit, visible results action, and shortcuts.
+- **141 search browser checks pass** in headless Edge at 320, 390, 768, 1024 and 1440
+  pixels. Coverage includes suggestions, matching-word highlighting, recent
+  history and storage failures, keyboard selection, dismissal, request races,
+  IME, native GET submission, category/sort parameters, pagination, and shortcuts.
+- **245 gallery browser checks pass** across the same five widths, covering
+  centered geometry, swipe/drag/thumbnail/keyboard navigation, zoom and panning,
+  focus and scroll restoration, rapid image changes, missing/broken images,
+  independent instances, reduced motion, and native-link fallbacks.
 - Light/dark screenshots were reviewed at phone, tablet, and desktop sizes.
   Search submission and results were checked with page JavaScript disabled.
   No browser JavaScript exceptions were observed.
@@ -106,14 +147,18 @@ Verified on December 6, 2026:
   collection into an isolated directory, migration drift, and Git whitespace
   checks pass. No migration is needed.
 
-The full-page design inspector could not complete its final run because its CDP
-screenshot command timed out. Final visual verification therefore uses the
+The full-page design inspector retry could not initialize its page because its
+CDP `Page.enable` command timed out. Final visual verification therefore uses the
 separate browser interaction/screenshot runner. The inherited header/footer
 design and external Font Awesome/trust-seal loading issues were observed, but
 were not redesigned as part of this feature. Search controls use inline SVGs and
 do not depend on the icon CDN. Physical-device Safari/Firefox testing and
 PostgreSQL execution remain outside this local verification.
 
-Local screenshots and the browser check report live in the ignored
-`.taste-skill/browser-final/` directory; they contain existing catalog imagery
-and anonymous storefront states.
+Local screenshots and check reports live in the ignored
+`.taste-skill/search-refresh-before/`, `.taste-skill/search-refresh-final/`, and
+`.taste-skill/feature-gallery/` directories. Gallery edge cases use an isolated
+in-memory catalog; the storefront QA server opens the existing SQLite database
+in read-only mode. Images are existing project assets; no stock or generated
+imagery was added. Physical-device testing and PostgreSQL execution are still
+unverified.

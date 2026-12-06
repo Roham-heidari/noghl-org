@@ -12,9 +12,18 @@ from .models import (
     MAX_SEARCH_LENGTH, Category, Product, ProductReview, ProductWeightVariant,
     normalized_search_field, search_condition, search_terms,
 )
+from .search import parse_query
 
 
 SEARCH_SORTS = {'relevance', 'price_asc', 'price_desc', '-created_at'}
+
+
+def _query_error(query):
+    if not query:
+        return ''
+    if len(query) > MAX_SEARCH_LENGTH:
+        return 'too_long'
+    return '' if parse_query(query).valid else 'invalid'
 
 
 def _sort_products(products, sort):
@@ -36,9 +45,10 @@ def product_list(request):
     if category_slug:
         products = products.filter(category__slug=category_slug)
 
-    q = (request.GET.get('q') or '').strip()[:MAX_SEARCH_LENGTH]
+    raw_q = (request.GET.get('q') or '').strip()
+    q = raw_q[:MAX_SEARCH_LENGTH]
     if q:
-        products = products.search(q)
+        products = products.filter(category__is_active=True).search(raw_q)
 
     default_sort = 'relevance' if q else '-created_at'
     sort = request.GET.get('sort', default_sort)
@@ -63,6 +73,7 @@ def product_list(request):
         'current_category': current_category,
         'sort': sort,
         'q': q or '',
+        'query_error': _query_error(raw_q),
     }
     return render(request, 'shop/product_list.html', context)
 
@@ -72,19 +83,23 @@ def category_detail(request, slug):
     products = Product.objects.filter(category=category, is_active=True).select_related('category').prefetch_related('images')
     categories = Category.objects.filter(is_active=True)
 
-    sort = request.GET.get('sort', '-created_at')
-    if sort == 'price_asc':
-        products = products.order_by('price')
-    elif sort == 'price_desc':
-        products = products.order_by('-price')
-    else:
-        products = products.order_by('-created_at')
+    raw_q = (request.GET.get('q') or '').strip()
+    q = raw_q[:MAX_SEARCH_LENGTH]
+    if q:
+        products = products.search(raw_q)
+    default_sort = 'relevance' if q else '-created_at'
+    sort = request.GET.get('sort', default_sort)
+    if sort not in SEARCH_SORTS or (sort == 'relevance' and not q):
+        sort = default_sort
+    products = _sort_products(products, sort)
 
     context = {
         'category': category,
         'products': products,
         'categories': categories,
         'sort': sort,
+        'q': q,
+        'query_error': _query_error(raw_q),
     }
     return render(request, 'shop/category_detail.html', context)
 
@@ -122,7 +137,8 @@ def product_detail(request, slug):
 @require_GET
 def search(request):
     """صفحه نتایج جستجو با محدود کردن به دسته‌بندی و مرتب‌سازی"""
-    q = (request.GET.get('q') or '').strip()[:MAX_SEARCH_LENGTH]
+    raw_q = (request.GET.get('q') or '').strip()
+    q = raw_q[:MAX_SEARCH_LENGTH]
     category_slug = request.GET.get('category') or ''
     sort = request.GET.get('sort', 'relevance')
     if sort not in SEARCH_SORTS:
@@ -131,7 +147,7 @@ def search(request):
     products = Product.objects.none()
     categories = []
     if search_terms(q):
-        matched = Product.objects.filter(is_active=True, category__is_active=True).search(q)
+        matched = Product.objects.filter(is_active=True, category__is_active=True).search(raw_q)
         categories = list(
             Product.objects.filter(pk__in=matched.order_by().values('pk'))
             .values('category__slug', 'category__title')
@@ -160,6 +176,7 @@ def search(request):
         'result_count': page_obj.paginator.count,
         'total_count': sum(category['total'] for category in categories),
         'q': q,
+        'query_error': _query_error(raw_q),
         'categories': categories,
         'current_category': category_slug,
         'sort': sort,
@@ -171,10 +188,11 @@ def search(request):
 @require_GET
 def search_suggest(request):
     """پیشنهادهای زنده هنگام تایپ در کادر جستجو"""
-    q = (request.GET.get('q') or '').strip()[:MAX_SEARCH_LENGTH]
-    data = {'query': q, 'total': 0, 'products': [], 'categories': []}
+    raw_q = (request.GET.get('q') or '').strip()
+    q = raw_q[:MAX_SEARCH_LENGTH]
+    data = {'query': q, 'total': 0, 'products': [], 'categories': [], 'query_error': _query_error(raw_q)}
     if search_terms(q):
-        matched = Product.objects.filter(is_active=True, category__is_active=True).search(q)
+        matched = Product.objects.filter(is_active=True, category__is_active=True).search(raw_q)
         data['total'] = matched.count()
         for product in matched.select_related('category').prefetch_related('images')[:6]:
             image = product.image or next((item.image for item in product.images.all() if item.image), None)
@@ -191,7 +209,7 @@ def search_suggest(request):
             {'title': category.title, 'url': category.get_absolute_url()}
             for category in Category.objects.filter(is_active=True)
             .alias(_search_title=normalized_search_field('title'))
-            .filter(search_condition(q, '_search_title')).order_by('title', 'pk')[:4]
+            .filter(search_condition(raw_q, '_search_title')).order_by('title', 'pk')[:4]
         ]
     return JsonResponse(data)
 

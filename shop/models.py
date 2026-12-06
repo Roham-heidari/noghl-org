@@ -1,71 +1,42 @@
-import re
-
 from django.db import models
-from django.db.models import Case, F, IntegerField, Q, Value, When
-from django.db.models.functions import Replace
+from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
 from django.urls import reverse
 
-
-# Keep the same normalization in Python and SQL, including mixed keyboard input.
-SEARCH_REPLACEMENTS = (('ي', 'ی'), ('ى', 'ی'), ('ك', 'ک'), ('\u200c', ' '))
-MAX_SEARCH_LENGTH = 100
-MAX_SEARCH_TERMS = 8
-
-
-def search_terms(query):
-    """Return bounded, unique words, treating whitespace and punctuation as separators."""
-    query = (query or '').strip()[:MAX_SEARCH_LENGTH]
-    for source, target in SEARCH_REPLACEMENTS:
-        query = query.replace(source, target)
-    return list(dict.fromkeys(re.findall(r'[^\W_]+', query.casefold())))[:MAX_SEARCH_TERMS]
-
-
-def normalized_search_field(field):
-    """Normalize stored text without modifying catalog data or requiring a migration."""
-    expression = F(field)
-    for source, target in SEARCH_REPLACEMENTS:
-        expression = Replace(expression, Value(source), Value(target), output_field=models.TextField())
-    return expression
-
-
-def search_condition(query, *fields):
-    """Match every query word in at least one normalized field alias."""
-    terms = search_terms(query)
-    if not terms:
-        return Q(pk__in=[])
-    condition = Q()
-    for term in terms:
-        matches_term = Q()
-        for field in fields:
-            matches_term |= Q(**{f'{field}__icontains': term})
-        condition &= matches_term
-    return condition
+from .search import (
+    MAX_SEARCH_LENGTH, MAX_SEARCH_TERMS, criterion_condition, normalize_text,
+    normalized_search_field, parse_query, search_condition, search_terms,
+)
 
 
 class ProductQuerySet(models.QuerySet):
     def search(self, query):
-        """جستجو در نام، توضیحات و دسته‌بندی؛ محصول‌هایی که واژه‌ها در نامشان آمده بالاتر می‌آیند."""
-        terms = search_terms(query)
-        if not terms:
+        """Require evidence for every requested criterion; rank title matches first."""
+        intent = parse_query(query)
+        if not intent.valid:
             return self.none()
-        phrase = ' '.join(terms)
         fields = ('title', 'short_description', 'description', 'category__title')
         aliases = {f'_search_{index}': normalized_search_field(field) for index, field in enumerate(fields)}
         products = self.alias(**aliases)
-        title_hits = None
-        for term in terms:
+        title_hits = Value(0, output_field=IntegerField())
+        condition = Q()
+        for index, criterion in enumerate(intent.criteria):
+            if criterion.grams is not None:
+                weight_alias = f'_search_weight_{index}'
+                products = products.alias(**{weight_alias: Exists(
+                    ProductWeightVariant.objects.filter(product_id=OuterRef('pk'), weight_grams=criterion.grams)
+                )})
+                condition &= Q(weight=criterion.grams) | Q(**{weight_alias: True})
+                continue
+            condition &= criterion_condition(criterion, *aliases)
             hit = Case(
-                When(search_condition(term, '_search_0'), then=Value(1)),
+                When(criterion_condition(criterion, '_search_0'), then=Value(1)),
                 default=Value(0), output_field=IntegerField(),
             )
-            title_hits = hit if title_hits is None else title_hits + hit
-        # محصول‌هایی که در یک لحظه ساخته شده‌اند هم ترتیب ثابت داشته باشند
-        return products.filter(
-            search_condition(phrase, *aliases)
-        ).annotate(
+            title_hits = title_hits + hit
+        return products.filter(condition).annotate(
             title_hits=title_hits,
             starts_with_query=Case(
-                When(_search_0__istartswith=phrase, then=Value(1)),
+                When(_search_0__istartswith=normalize_text((query or '').strip()[:MAX_SEARCH_LENGTH]), then=Value(1)),
                 default=Value(0), output_field=IntegerField(),
             ),
         ).order_by('-title_hits', '-starts_with_query', '-created_at', '-pk')

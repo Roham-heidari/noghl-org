@@ -14,11 +14,14 @@
 
         <div class="filter-bar reveal">
             <span class="filter-label">دسته‌بندی:</span>
-            <a href="{% url 'shop:product_list' %}" class="filter-btn {% if not current_category %}active{% endif %}">همه</a>
+            <a href="{% url 'shop:product_list' %}?{% if q %}q={{ q|urlencode }}&amp;{% endif %}sort={{ sort|urlencode }}" class="filter-btn {% if not current_category %}active{% endif %}">همه</a>
             {% for cat in categories %}
-            <a href="{% url 'shop:category_detail' slug=cat.slug %}" class="filter-btn {% if current_category and current_category.slug == cat.slug %}active{% endif %}">{{ cat.title }}</a>
+            <a href="{% url 'shop:category_detail' slug=cat.slug %}?{% if q %}q={{ q|urlencode }}&amp;{% endif %}sort={{ sort|urlencode }}" class="filter-btn {% if current_category and current_category.slug == cat.slug %}active{% endif %}">{{ cat.title }}</a>
             {% endfor %}
-            <label style="margin-left:auto; font-size:0.88rem; font-weight:600; color:#3d342e;">مرتب‌سازی:</label>
+            <form action="{% url 'shop:product_list' %}" method="get" class="search-sort-form catalog-sort-form">
+            {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+            {% if current_category %}<input type="hidden" name="category" value="{{ current_category.slug }}">{% endif %}
+            <label for="sortSelect">مرتب‌سازی:</label>
             <select name="sort" class="sort-select" id="sortSelect">
                 {% if q %}<option value="relevance" {% if sort == 'relevance' %}selected{% endif %}>مرتبط‌ترین</option>{% endif %}
                 <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>جدیدترین</option>
@@ -26,7 +29,11 @@
                 <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>قیمت: زیاد به کم</option>
                 <option value="bestselling" {% if sort == 'bestselling' %}selected{% endif %}>پرفروش</option>
             </select>
+            <button type="submit" class="search-sort-apply">اعمال</button>
+            </form>
         </div>
+
+        {% if q %}<p class="catalog-search-context">نتایج برای «{{ q }}» <a href="{% url 'shop:product_list' %}{% if current_category %}?category={{ current_category.slug|urlencode }}{% endif %}">پاک کردن جستجو ×</a></p>{% endif %}
 
         <div class="product-grid" id="productGrid">
             {% for product in products %}
@@ -35,20 +42,10 @@
             <div class="empty-state reveal">
                 <i class="fa-regular fa-face-sad-tear"></i>
                 <h3>محصولی یافت نشد</h3>
-                <p>متاسفانه محصولی با این معیار پیدا نشد.</p>
+                <p>{% if query_error %}{% include 'includes/search_error.html' %}{% elif q %}محصولی مطابق تمام واژه‌های جستجو پیدا نشد. با عبارت کوتاه‌تری امتحان کنید.{% else %}متاسفانه محصولی با این معیار پیدا نشد.{% endif %}</p>
             </div>
             {% endfor %}
         </div>
     </div>
 </section>
 {% endblock content %}
-
-{% block extra_js %}
-<script>
-    document.getElementById('sortSelect').addEventListener('change', function() {
-        const url = new URL(window.location.href);
-        url.searchParams.set('sort', this.value);
-        window.location.href = url.toString();
-    });
-</script>
-{% endblock extra_js %}

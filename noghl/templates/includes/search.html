@@ -7,20 +7,23 @@
             <span class="search-sr-only">جستجو در محصولات</span>
         </label>
         <input type="search" id="{{ search_id }}-input" class="search-input" name="q" value="{{ search_value }}"
-               placeholder="جستجوی طعم دلخواه…" autocomplete="off" maxlength="100" enterkeyhint="search" spellcheck="false"
+               placeholder="{% if variant == 'inline' %}جستجوی محصولات…{% else %}نام محصول، طعم یا وزن…{% endif %}" autocomplete="off" maxlength="100" enterkeyhint="search" spellcheck="false"
                role="combobox" aria-expanded="false" aria-controls="{{ search_id }}-list" aria-autocomplete="list" aria-haspopup="listbox">
         <button type="button" class="search-clear" aria-label="پاک کردن جستجو" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M7 17 17 7"/></svg>
         </button>
-        <span class="search-shortcut" aria-hidden="true" dir="ltr">Ctrl K</span>
+        <span class="search-shortcut" aria-hidden="true" dir="ltr"><kbd>Ctrl</kbd> <kbd>K</kbd></span>
         <button type="submit" class="search-submit" aria-label="جستجو">
+            <span class="search-submit-label">جستجو</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
         </button>
     </div>
     <div class="search-panel" id="{{ search_id }}-panel" hidden>
-        <div class="search-panel-heading"><span data-search-heading>از دسته‌بندی‌ها شروع کنید</span><span class="search-panel-hint" aria-hidden="true">Esc بستن</span></div>
+        <div class="search-panel-heading"><span data-search-heading>از دسته‌بندی‌ها شروع کنید</span><button type="button" class="search-history-clear" data-search-history-clear hidden>پاک کردن سابقه</button><span class="search-panel-hint" data-search-dismiss-hint aria-hidden="true">Esc بستن</span></div>
         <div id="{{ search_id }}-list" role="listbox" aria-label="پیشنهادهای جستجو">
+        <div data-search-recent role="group" aria-label="جستجوهای اخیر" hidden></div>
         <div data-search-quick role="group" aria-label="دسته‌بندی‌ها">
+            <div class="search-group-label" data-search-category-heading role="presentation" hidden>دسته‌بندی‌ها</div>
             {% for cat in nav_categories %}
             <a href="{{ cat.get_absolute_url }}" class="search-option search-quick-link" role="option"
                id="{{ search_id }}-quick-{{ forloop.counter0 }}" aria-selected="false">

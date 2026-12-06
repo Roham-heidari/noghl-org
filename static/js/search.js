@@ -3,6 +3,8 @@
     'use strict';
 
     const DELAY_MS = 220;
+    const HISTORY_KEY = 'td-search-history';
+    const HISTORY_LIMIT = 5;
     const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
     const digits = (value) => String(value).replace(/\d/g, (digit) => PERSIAN_DIGITS[digit]);
     const create = (tag, className, text) => {
@@ -12,6 +14,36 @@
         return element;
     };
     const closeHandlers = new Set();
+    const normalize = (value) => value.toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+        .replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[\u200c\s]+/g, ' ').trim();
+
+    function readHistory() {
+        try {
+            const value = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            return Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === 'string')
+                .map((item) => item.trim().slice(0, 100)).filter(Boolean))].slice(0, HISTORY_LIMIT) : [];
+        } catch (_) { return []; }
+    }
+
+    function remember(query) {
+        query = query.trim().slice(0, 100);
+        if (!query) return;
+        try {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify([query, ...readHistory()
+                .filter((item) => normalize(item) !== normalize(query))].slice(0, HISTORY_LIMIT)));
+        } catch (_) { /* Search also works when browser storage is unavailable. */ }
+    }
+
+    // Highlight literal matching words without interpreting catalog text as HTML.
+    function highlightedTitle(title, query) {
+        const element = create('span', 'search-product-title');
+        const words = new Set((normalize(query).match(/[\p{L}\p{N}]+/gu) || [])
+            .filter((word) => !['با', 'بدون', 'حاوی', 'فاقد', 'و', 'with', 'without', 'and'].includes(word)));
+        for (const part of title.split(/([\p{L}\p{M}\p{N}]+)/u)) {
+            element.append(words.has(normalize(part)) ? create('mark', '', part) : document.createTextNode(part));
+        }
+        return element;
+    }
 
     function init(form) {
         const input = form.querySelector('.search-input');
@@ -24,6 +56,10 @@
         const feedback = form.querySelector('[data-search-feedback]');
         const status = form.querySelector('[data-search-status]');
         const list = form.querySelector('[role="listbox"]');
+        const recent = form.querySelector('[data-search-recent]');
+        const historyClear = form.querySelector('[data-search-history-clear]');
+        const dismissHint = form.querySelector('[data-search-dismiss-hint]');
+        const categoryHeading = form.querySelector('[data-search-category-heading]');
         if (!input || !clear || !panel || !quick || !results || !all) return;
 
         let controller;
@@ -103,8 +139,21 @@
             results.replaceChildren();
             quick.hidden = false;
             all.hidden = true;
-            heading.textContent = 'از دسته‌بندی‌ها شروع کنید';
-            message(quick.children.length ? '' : 'نام محصول یا طعم دلخواهتان را بنویسید.');
+            const history = readHistory();
+            recent.replaceChildren();
+            recent.hidden = !history.length;
+            historyClear.hidden = !history.length;
+            dismissHint.hidden = !!history.length;
+            categoryHeading.hidden = !history.length;
+            for (const query of history) {
+                const url = new URL(form.action);
+                url.searchParams.set('q', query);
+                const option = addOption(url.href, 'search-recent-link');
+                option.append(create('span', '', query), create('span', 'search-option-arrow', '↖'));
+                recent.append(option);
+            }
+            heading.textContent = history.length ? 'جستجوهای اخیر' : 'از دسته‌بندی‌ها شروع کنید';
+            message(quick.querySelector('a') || history.length ? '' : 'نام محصول، طعم یا وزن دلخواهتان را بنویسید.');
             select(-1);
             open();
         }
@@ -123,6 +172,9 @@
             list.removeAttribute('aria-busy');
             results.replaceChildren();
             quick.hidden = true;
+            recent.hidden = true;
+            historyClear.hidden = true;
+            dismissHint.hidden = false;
             heading.textContent = 'پیشنهادهای جستجو';
 
             if (data.products.length) {
@@ -140,7 +192,7 @@
                         thumbnail.append(image);
                     }
                     const info = create('span', 'search-product-info');
-                    info.append(create('span', 'search-product-title', product.title));
+                    info.append(highlightedTitle(product.title, query));
                     info.append(create('span', 'search-product-meta', product.category));
                     const price = create('span', 'search-product-price', `${product.price} تومان`);
                     if (product.in_stock === false) price.append(create('span', 'search-product-unavailable', 'ناموجود'));
@@ -161,13 +213,16 @@
                 results.append(group);
             }
 
-            message(!data.products.length && !data.categories.length
-                ? `نتیجه‌ای برای «${query}» پیدا نشد. با کلمات کمتری امتحان کنید.` : '');
+            message(data.query_error === 'too_long' ? 'عبارت جستجو باید حداکثر ۱۰۰ نویسه باشد.'
+                : data.query_error ? 'جستجو را با حداکثر ۸ معیار و گیومه‌های بسته بنویسید؛ مثلاً «نقل گردویی» یا «۵۰۰ گرم».'
+                : !data.products.length && !data.categories.length
+                    ? `نتیجه‌ای برای «${query}» پیدا نشد. با کلمات کمتری امتحان کنید.` : '');
             all.hidden = data.total === 0;
             const url = new URL(form.action);
             url.searchParams.set('q', query);
             all.href = url.href;
             all.textContent = `مشاهده همه ${digits(data.total)} محصول ←`;
+            heading.textContent = data.total ? `${digits(data.total)} محصول پیدا شد` : 'پیشنهادهای جستجو';
             status.textContent = data.total ? `${digits(data.total)} محصول پیدا شد.` : feedback.textContent;
             select(-1);
             fitPanel();
@@ -201,6 +256,9 @@
             if (!query) return showQuick();
             results.replaceChildren();
             quick.hidden = true;
+            recent.hidden = true;
+            historyClear.hidden = true;
+            dismissHint.hidden = false;
             all.hidden = true;
             message('در حال جستجو…');
             heading.textContent = 'پیشنهادهای جستجو';
@@ -236,7 +294,16 @@
                 options()[active]?.click();
             }
         });
-        form.addEventListener('submit', close);
+        form.addEventListener('submit', () => { remember(input.value); close(); });
+        panel.addEventListener('click', (event) => {
+            if (event.target.closest('a')) remember(input.value || event.target.closest('a.search-recent-link')?.textContent.replace(/↖$/, '') || '');
+        });
+        historyClear.addEventListener('click', () => {
+            try { localStorage.removeItem(HISTORY_KEY); } catch (_) { /* Storage may be disabled. */ }
+            input.focus();
+            showQuick();
+            status.textContent = 'سابقه جستجو پاک شد.';
+        });
         form.addEventListener('focusout', (event) => { if (!form.contains(event.relatedTarget)) close(); });
         document.addEventListener('pointerdown', (event) => { if (!form.contains(event.target)) close(); });
         window.addEventListener('resize', () => { if (!form.getClientRects().length) close(); else fitPanel(); });
@@ -252,11 +319,10 @@
 
     document.querySelectorAll('.search-form[data-suggest-url]').forEach(init);
     // A real submit button remains available when JavaScript is disabled.
-    const sortForm = document.querySelector('.search-sort-form');
-    if (sortForm) {
+    document.querySelectorAll('.search-sort-form').forEach((sortForm) => {
         sortForm.classList.add('is-enhanced');
         sortForm.querySelector('select').addEventListener('change', () => sortForm.requestSubmit());
-    }
+    });
     document.addEventListener('keydown', (event) => {
         if (event.isComposing || event.defaultPrevented) return;
         const typing = event.target instanceof Element
