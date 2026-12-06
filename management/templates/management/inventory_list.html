@@ -85,38 +85,40 @@
 <div class="mg-card">
     <div class="mg-card-body" style="padding:0;">
         {% if products %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>محصول</th>
-                    <th style="width:140px;">دسته‌بندی</th>
-                    <th style="width:120px;">موجودی فعلی</th>
-                    <th style="width:140px;">عملیات</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for product in products %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td><strong>{{ product.title }}</strong></td>
-                    <td>{{ product.category.title }}</td>
-                    <td>
-                        <span class="mg-stock-badge {% if product.stock == 0 %}mg-stock-out{% elif product.stock <= 5 %}mg-stock-low{% else %}mg-stock-ok{% endif %}">
-                            {{ product.stock }}
-                        </span>
-                    </td>
-                    <td>
-                        <form method="post" action="{% url 'management:inventory_update_stock' product.pk %}" style="display:flex;gap:8px;align-items:center;">
-                            {% csrf_token %}
-                            <input type="number" name="stock" value="{{ product.stock }}" min="0" class="mg-input" style="width:90px;padding:6px 10px;font-size:0.8rem;">
-                            <button type="submit" class="mg-btn mg-btn-primary mg-btn-sm">ذخیره</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>محصول</th>
+                        <th style="width:140px;">دسته‌بندی</th>
+                        <th style="width:120px;">موجودی فعلی</th>
+                        <th style="width:140px;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ product.title }}</strong></td>
+                        <td>{{ product.category.title }}</td>
+                        <td>
+                            <span class="mg-stock-badge {% if product.stock == 0 %}mg-stock-out{% elif product.stock <= 5 %}mg-stock-low{% else %}mg-stock-ok{% endif %}">
+                                {{ product.stock }}
+                            </span>
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'management:inventory_update_stock' product.pk %}" style="display:flex;gap:8px;align-items:center;">
+                                {% csrf_token %}
+                                <input type="number" name="stock" value="{{ product.stock }}" min="0" class="mg-input" style="width:90px;padding:6px 10px;font-size:0.8rem;">
+                                <button type="submit" class="mg-btn mg-btn-primary mg-btn-sm">ذخیره</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="mg-empty" style="padding:36px 24px;">
             <i class="fa-regular fa-box"></i>

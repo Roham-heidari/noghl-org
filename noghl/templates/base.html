@@ -52,13 +52,13 @@
                     <span>TATLI DENE</span>
                 </a>
 
-                <nav class="main-nav">
+                <nav class="main-nav" id="mainNav">
                     <ul class="nav-list">
                         <li><a href="{% url 'home:home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">صفحه اصلی</a></li>
                         <li><a href="{% url 'shop:product_list' %}" class="{% if request.resolver_match.app_name == 'shop' %}active{% endif %}">همه محصولات</a></li>
                         <li class="nav-dropdown">
-                            <a href="#" class="nav-dropdown-toggle">دسته بندی <i class="fa-solid fa-chevron-down"></i></a>
-                            <ul class="nav-dropdown-menu">
+                            <button type="button" class="nav-dropdown-toggle" aria-controls="navCategories" aria-expanded="false">دسته بندی <i class="fa-solid fa-chevron-down"></i></button>
+                            <ul class="nav-dropdown-menu" id="navCategories">
                                 {% for cat in nav_categories %}
                                 <li><a href="{{ cat.get_absolute_url }}" class="{% if request.resolver_match.url_name == 'category_detail' and request.resolver_match.kwargs.slug == cat.slug %}active{% endif %}">{{ cat.title }}</a></li>
                                 {% empty %}
@@ -80,7 +80,7 @@
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="cart-count">{{ cart_item_count }}</span>
                     </a>
-                    <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="باز و بسته کردن منو" aria-expanded="false">
+                    <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="باز و بسته کردن منو" aria-controls="mainNav" aria-expanded="false">
                         <span class="hamburger">
                             <span class="hamburger-line"></span>
                             <span class="hamburger-line"></span>
@@ -158,21 +158,44 @@
         const mobileMenuBtn = document.getElementById('mobileMenuBtn');
         const mainNav = document.querySelector('.main-nav');
         const hamburger = mobileMenuBtn ? mobileMenuBtn.querySelector('.hamburger') : null;
+        const mobileNavQuery = window.matchMedia('(max-width: 767px)');
+        let navScrollPosition = 0;
+
+        function syncNavAccess() {
+            if (mainNav) mainNav.inert = mobileNavQuery.matches && !mainNav.classList.contains('nav-open');
+        }
+        syncNavAccess();
+        mobileNavQuery.addEventListener('change', () => { closeMobileNav(); syncNavAccess(); });
 
         function openMobileNav() {
+            if (!mobileNavQuery.matches) return;
+            navScrollPosition = window.scrollY;
+            document.body.style.top = `-${navScrollPosition}px`;
             if (mainNav) mainNav.classList.add('nav-open');
             if (document.body) document.body.classList.add('nav-open');
             if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'true');
             if (hamburger) hamburger.classList.add('active');
+            syncNavAccess();
+            mainNav.querySelector('a, button')?.focus({ preventScroll: true });
         }
 
         function closeMobileNav() {
+            const wasOpen = mainNav?.classList.contains('nav-open');
             if (mainNav) mainNav.classList.remove('nav-open');
             if (document.body) document.body.classList.remove('nav-open');
             if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
             if (hamburger) hamburger.classList.remove('active');
+            if (wasOpen) {
+                document.body.style.top = '';
+                window.scrollTo({ top: navScrollPosition, behavior: 'instant' });
+                mobileMenuBtn?.focus({ preventScroll: true });
+            }
+            syncNavAccess();
             // Reset all open dropdowns so they start closed next time
-            document.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
+            document.querySelectorAll('.nav-dropdown.open').forEach(d => {
+                d.classList.remove('open');
+                d.querySelector('.nav-dropdown-toggle')?.setAttribute('aria-expanded', 'false');
+            });
         }
 
         if (mobileMenuBtn && mainNav) {
@@ -190,6 +213,12 @@
         // Close mobile nav on Escape key
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') closeMobileNav();
+            if (e.key === 'Tab' && mainNav?.classList.contains('nav-open')) {
+                const items = [mobileMenuBtn, ...mainNav.querySelectorAll('a, button')].filter(el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.disabled);
+                const first = items[0], last = items[items.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+            }
         });
 
         // Reveal on scroll
@@ -207,19 +236,24 @@
         // دسته‌بندی درایوپان (باز و بسته با کلیک — موبایل: تپ، دسکتاپ: هور)
         document.querySelectorAll('.nav-dropdown-toggle').forEach(toggle => {
             toggle.addEventListener('click', (e) => {
+                e.preventDefault();
                 e.stopPropagation();
                 const parent = toggle.closest('.nav-dropdown');
                 const isOpen = parent.classList.contains('open');
 
                 // ببندد منوهای دیگر قبل از باز کردن این مورد
                 document.querySelectorAll('.nav-dropdown.open').forEach(d => {
-                    if (d !== parent) d.classList.remove('open');
+                    if (d !== parent) {
+                        d.classList.remove('open');
+                        d.querySelector('.nav-dropdown-toggle')?.setAttribute('aria-expanded', 'false');
+                    }
                 });
 
                 parent.classList.toggle('open');
+                toggle.setAttribute('aria-expanded', String(parent.classList.contains('open')));
 
                 // در موبایل، لینک toggle را غیرفعال کند (فقط زیرمنو را باز/بسته کند)
-                if (window.innerWidth <= 640) {
+                if (mobileNavQuery.matches) {
                     e.preventDefault();
                 }
             });
@@ -227,7 +261,10 @@
         // بسته کردن زیرمنوها وقتی کلیک می‌شود بیرون از منو
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.nav-dropdown')) {
-                document.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
+                document.querySelectorAll('.nav-dropdown.open').forEach(d => {
+                    d.classList.remove('open');
+                    d.querySelector('.nav-dropdown-toggle')?.setAttribute('aria-expanded', 'false');
+                });
             }
         });
     </script>

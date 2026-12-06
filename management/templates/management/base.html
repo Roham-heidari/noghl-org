@@ -22,10 +22,11 @@
     <!-- Management Shell -->
     <div class="mg-shell">
         <!-- Mobile sidebar backdrop/overlay -->
-        <div class="mg-sidebar-overlay" onclick="closeMgSidebar()"></div>
+        <div class="mg-sidebar-overlay"></div>
 
         <!-- Sidebar -->
-        <aside class="mg-sidebar">
+        <aside class="mg-sidebar" id="mgSidebar">
+            <button type="button" class="mg-sidebar-close" aria-label="بستن منوی مدیریت">×</button>
             <div class="mg-brand">
                 <i class="fa-solid fa-candy-cane"></i>
                 <span>تاتلی دانه</span>
@@ -106,7 +107,7 @@
             <!-- Top Bar -->
             <header class="mg-topbar">
                 <div class="mg-topbar-left">
-                    <button class="mg-sidebar-toggle" id="mgSidebarToggle">
+                    <button class="mg-sidebar-toggle" id="mgSidebarToggle" type="button" aria-label="منوی مدیریت" aria-controls="mgSidebar" aria-expanded="false">
                         <i class="fa-solid fa-bars"></i>
                     </button>
                     <h1 class="mg-page-title">{% block page_title %}پنل مدیریت{% endblock page_title %}</h1>
@@ -124,7 +125,7 @@
                         <i class="fa-regular fa-moon"></i>
                     </button>
                     <div class="mg-user-dropdown">
-                        <button class="mg-user-btn" id="mgUserBtn">
+                        <button class="mg-user-btn" id="mgUserBtn" type="button" aria-controls="mgUserMenu" aria-expanded="false">
                             <span class="mg-user-avatar">{{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}</span>
                             <span class="mg-user-name">{{ user.get_full_name }}</span>
                             <i class="fa-solid fa-chevron-down mg-user-arrow"></i>
@@ -159,31 +160,5 @@
     <script src="{% static 'management/js/management.js' %}"></script>
     {% block extra_js %}{% endblock extra_js %}
 
-    <!-- Theme toggle (dark / light mode) — persists across pages via localStorage -->
-    <script>
-        (function () {
-            const html = document.documentElement;
-            const key = 'td-theme';
-            const saved = localStorage.getItem(key);
-            const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const isDark = saved === 'dark' || (saved === null && systemDark);
-            if (isDark) html.classList.add('dark-mode');
-            const btn = document.getElementById('themeToggle');
-            if (btn) {
-                const updateIcon = function () {
-                    btn.innerHTML = html.classList.contains('dark-mode')
-                        ? '<i class="fa-solid fa-sun"></i>'
-                        : '<i class="fa-regular fa-moon"></i>';
-                };
-                btn.addEventListener('click', function () {
-                    html.classList.toggle('dark-mode');
-                    const dark = html.classList.contains('dark-mode');
-                    localStorage.setItem(key, dark ? 'dark' : 'light');
-                    updateIcon();
-                });
-                updateIcon();
-            }
-        })();
-    </script>
 </body>
 </html>

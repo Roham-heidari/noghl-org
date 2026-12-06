@@ -26,3 +26,7 @@ staticfiles/
 # Editor files
 .vscode/
 .idea/
+
+# Local responsive audit output (rendered fixtures and screenshots)
+.responsive-qa/
+.taste-skill/

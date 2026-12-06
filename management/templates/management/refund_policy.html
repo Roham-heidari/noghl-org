@@ -74,28 +74,30 @@
 <div class="mg-card" style="margin-top:20px;">
     <div class="mg-card-header"><h3><i class="fa-solid fa-history"></i> تاریخچه تغییرات سیاست</h3></div>
     <div class="mg-card-body">
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:200px;">فیلد تغییر یافته</th>
-                    <th style="width:160px;">مقدار قبلی</th>
-                    <th style="width:160px;">مقدار جدید</th>
-                    <th style="width:180px;">تغییرات توسط</th>
-                    <th style="width:180px;">تاریخ تغییر</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for log in policy.change_logs.all %}
-                <tr>
-                    <td>{{ log.field_name }}</td>
-                    <td>{{ log.old_value|default:'—' }}</td>
-                    <td>{{ log.new_value|default:'—' }}</td>
-                    <td>{{ log.changed_by.get_full_name|default:'—' }}</td>
-                    <td>{{ log.changed_at|date:"Y/m/d H:i" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:200px;">فیلد تغییر یافته</th>
+                        <th style="width:160px;">مقدار قبلی</th>
+                        <th style="width:160px;">مقدار جدید</th>
+                        <th style="width:180px;">تغییرات توسط</th>
+                        <th style="width:180px;">تاریخ تغییر</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in policy.change_logs.all %}
+                    <tr>
+                        <td>{{ log.field_name }}</td>
+                        <td>{{ log.old_value|default:'—' }}</td>
+                        <td>{{ log.new_value|default:'—' }}</td>
+                        <td>{{ log.changed_by.get_full_name|default:'—' }}</td>
+                        <td>{{ log.changed_at|date:"Y/m/d H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 {% endif %}

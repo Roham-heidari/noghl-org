@@ -1,33 +1,35 @@
 {% load persian %}
-<table class="mg-table returns-table" style="width:100%; border-collapse:collapse; background:var(--td-bg-card); border-radius:10px; overflow:hidden; border:1px solid var(--td-border-light);">
-    <thead>
-        <tr style="background:var(--td-bg-soft);">
-            <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">#</th>
-            <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">سفارش</th>
-            <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">مشتری</th>
-            <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">درصد استرداد</th>
-            <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">مبلغ قابل استرداد</th>
-            <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">مبلغ استرداده</th>
-            <th style="text-align:center; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">وضعیت</th>
-            <th style="text-align:center; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">تاریخ</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for c in items %}
-        <tr style="border-bottom:1px solid var(--td-border-light);">
-            <td style="text-align:right; padding:10px 12px; font-size:0.9rem; color:var(--td-text-body);">{{ forloop.counter }}</td>
-            <td style="text-align:right; padding:10px 12px; font-size:0.9rem;"><strong>{{ c.order.order_number }}</strong></td>
-            <td style="text-align:right; padding:10px 12px; font-size:0.9rem; color:var(--td-text-body);">{{ c.customer.get_full_name }}</td>
-            <td style="text-align:right; padding:10px 12px; font-size:0.9rem;">{{ c.refund_percentage }}%</td>
-            <td style="text-align:right; padding:10px 12px; font-size:0.9rem;">{{ c.eligible_amount|persian_number }} تومان</td>
-            <td style="text-align:right; padding:10px 12px; font-size:0.9rem; color:#15803D; font-weight:700;">{{ c.refund_amount|persian_number }} تومان</td>
-            <td style="text-align:center; padding:10px 12px;"><span class="status-badge status-{{ c.status }}" style="font-size:0.8rem;">{{ c.get_status_display }}</span></td>
-            <td style="text-align:center; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted);">{{ c.created_at|persian_date_long }}</td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="8" style="text-align:center; padding:24px; color:var(--td-text-muted);">رکوردی یافت نشد.</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+    <table class="mg-table returns-table" style="width:100%; border-collapse:collapse; background:var(--td-bg-card); border-radius:10px; overflow:hidden; border:1px solid var(--td-border-light);">
+        <thead>
+            <tr style="background:var(--td-bg-soft);">
+                <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">#</th>
+                <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">سفارش</th>
+                <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">مشتری</th>
+                <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">درصد استرداد</th>
+                <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">مبلغ قابل استرداد</th>
+                <th style="text-align:right; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">مبلغ استرداده</th>
+                <th style="text-align:center; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">وضعیت</th>
+                <th style="text-align:center; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted); border-bottom:1px solid var(--td-border-light);">تاریخ</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in items %}
+            <tr style="border-bottom:1px solid var(--td-border-light);">
+                <td style="text-align:right; padding:10px 12px; font-size:0.9rem; color:var(--td-text-body);">{{ forloop.counter }}</td>
+                <td style="text-align:right; padding:10px 12px; font-size:0.9rem;"><strong>{{ c.order.order_number }}</strong></td>
+                <td style="text-align:right; padding:10px 12px; font-size:0.9rem; color:var(--td-text-body);">{{ c.customer.get_full_name }}</td>
+                <td style="text-align:right; padding:10px 12px; font-size:0.9rem;">{{ c.refund_percentage }}%</td>
+                <td style="text-align:right; padding:10px 12px; font-size:0.9rem;">{{ c.eligible_amount|persian_number }} تومان</td>
+                <td style="text-align:right; padding:10px 12px; font-size:0.9rem; color:#15803D; font-weight:700;">{{ c.refund_amount|persian_number }} تومان</td>
+                <td style="text-align:center; padding:10px 12px;"><span class="status-badge status-{{ c.status }}" style="font-size:0.8rem;">{{ c.get_status_display }}</span></td>
+                <td style="text-align:center; padding:10px 12px; font-size:0.85rem; color:var(--td-text-muted);">{{ c.created_at|persian_date_long }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" style="text-align:center; padding:24px; color:var(--td-text-muted);">رکوردی یافت نشد.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

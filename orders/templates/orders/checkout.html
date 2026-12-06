@@ -119,7 +119,11 @@
     </div>
 </section>
 
-    {% block extra_js %}
+
+
+{% endblock content %}
+
+{% block extra_js %}
     <script>
         document.querySelectorAll('.payment-option').forEach(function (label) {
             label.addEventListener('click', function () {
@@ -144,6 +148,7 @@
         }
     </script>
     {% endblock extra_js %}
+
 {% block extra_css %}
 <style>
 html.dark-mode .section-title{ color:var(--td-text)!important; }
@@ -167,4 +172,3 @@ html.dark-mode .summary-row.total span{ color:var(--td-text)!important; font-wei
 html.dark-mode .btn-outline{ color:var(--td-primary)!important; border-color:var(--td-primary)!important; }
 </style>
 {% endblock extra_css %}
-{% endblock content %}

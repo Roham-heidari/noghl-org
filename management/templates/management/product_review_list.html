@@ -46,64 +46,66 @@
 <div class="mg-card">
     <div class="mg-card-body" style="padding:0;">
         {% if reviews %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>محصول</th>
-                    <th style="width:150px;">نویسنده</th>
-                    <th style="width:110px;">امتیاز</th>
-                    <th style="width:300px;">نظر</th>
-                    <th style="width:130px;">وضعیت</th>
-                    <th style="width:150px;">تاریخ</th>
-                    <th style="width:190px;">عملیات</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for review in reviews %}
-                <tr>
-                    <td style="text-align:right;">{{ forloop.counter }}</td>
-                    <td>
-                        <strong>{{ review.product.title }}</strong><br>
-                        <span style="font-size:0.8rem;color:#7a6f66;">محصول #{{ review.product.pk }}</span>
-                    </td>
-                    <td style="text-align:right;">{{ review.name }}{% if review.user %} <span style="font-size:0.8rem;color:#7a6f66; font-weight:400;">({{ review.user.get_full_name }})</span>{% endif %}</td>
-                    <td style="text-align:right;">
-                        <div class="mg-rating" style="font-size:1.15rem; line-height:1;">
-                            {% for n in "12345" %}
-                                <i class="{% if forloop.counter <= review.rating %}fa-solid{% else %}fa-regular{% endif %} fa-star" style="{% if forloop.counter <= review.rating %}color:#f59e0b;{% else %}color:#d1d5db;{% endif %}"></i>
-                            {% endfor %}
-                        </div>
-                        <span style="font-size:0.78rem;color:#7a6f66; margin-left:6px;">{{ review.rating }}/۵</span>
-                    </td>
-                    <td style="text-align:right; font-size:0.88rem; color:#3d342e; max-width:300px;">{{ review.comment|truncatechars:140 }}</td>
-                    <td style="text-align:center;">
-                        {% if review.is_approved %}
-                            <span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;">تایید شده</span>
-                        {% else %}
-                            <span class="mg-badge-pill" style="background:#fdf3e3;color:#b45309;border:1px solid #f3d7b1;">در انتظار</span>
-                        {% endif %}
-                    </td>
-                    <td style="text-align:center;">{{ review.created_at|date:"Y/m/d H:i" }}</td>
-                    <td style="text-align:center;">
-                        <form method="post" action="{% url 'management:product_review_update' review.pk %}" style="display:inline;" onsubmit="return confirm('امتیاز و وضعیت تایید نظر به‌روزرسانی شود؟')">
-                            {% csrf_token %}
-                            <select name="rating" style="padding:4px 7px; font-size:0.8rem; border:1px solid #d4c6b0; border-radius:6px; background:#fff;">
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>محصول</th>
+                        <th style="width:150px;">نویسنده</th>
+                        <th style="width:110px;">امتیاز</th>
+                        <th style="width:300px;">نظر</th>
+                        <th style="width:130px;">وضعیت</th>
+                        <th style="width:150px;">تاریخ</th>
+                        <th style="width:190px;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for review in reviews %}
+                    <tr>
+                        <td style="text-align:right;">{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ review.product.title }}</strong><br>
+                            <span style="font-size:0.8rem;color:#7a6f66;">محصول #{{ review.product.pk }}</span>
+                        </td>
+                        <td style="text-align:right;">{{ review.name }}{% if review.user %} <span style="font-size:0.8rem;color:#7a6f66; font-weight:400;">({{ review.user.get_full_name }})</span>{% endif %}</td>
+                        <td style="text-align:right;">
+                            <div class="mg-rating" style="font-size:1.15rem; line-height:1;">
                                 {% for n in "12345" %}
-                                <option value="{{ forloop.counter }}" {% if review.rating == forloop.counter %}selected{% endif %}>_{{ forloop.counter }}</option>
+                                    <i class="{% if forloop.counter <= review.rating %}fa-solid{% else %}fa-regular{% endif %} fa-star" style="{% if forloop.counter <= review.rating %}color:#f59e0b;{% else %}color:#d1d5db;{% endif %}"></i>
                                 {% endfor %}
-                            </select>
-                            <label style="font-size:0.8rem; margin-left:7px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
-                                <input type="checkbox" name="is_approved" {% if review.is_approved %}checked{% endif %} style="width:14px;height:14px;vertical-align:middle;">
-                                تایید
-                            </label>
-                            <button type="submit" class="mg-btn mg-btn-ghost mg-btn-sm" style="margin-top:7px; padding:4px 11px; font-size:0.78rem;">ذخیره</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                            </div>
+                            <span style="font-size:0.78rem;color:#7a6f66; margin-left:6px;">{{ review.rating }}/۵</span>
+                        </td>
+                        <td style="text-align:right; font-size:0.88rem; color:#3d342e; max-width:300px;">{{ review.comment|truncatechars:140 }}</td>
+                        <td style="text-align:center;">
+                            {% if review.is_approved %}
+                                <span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;">تایید شده</span>
+                            {% else %}
+                                <span class="mg-badge-pill" style="background:#fdf3e3;color:#b45309;border:1px solid #f3d7b1;">در انتظار</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align:center;">{{ review.created_at|date:"Y/m/d H:i" }}</td>
+                        <td style="text-align:center;">
+                            <form method="post" action="{% url 'management:product_review_update' review.pk %}" style="display:inline;" onsubmit="return confirm('امتیاز و وضعیت تایید نظر به‌روزرسانی شود؟')">
+                                {% csrf_token %}
+                                <select name="rating" style="padding:4px 7px; font-size:0.8rem; border:1px solid #d4c6b0; border-radius:6px; background:#fff;">
+                                    {% for n in "12345" %}
+                                    <option value="{{ forloop.counter }}" {% if review.rating == forloop.counter %}selected{% endif %}>_{{ forloop.counter }}</option>
+                                    {% endfor %}
+                                </select>
+                                <label style="font-size:0.8rem; margin-left:7px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                                    <input type="checkbox" name="is_approved" {% if review.is_approved %}checked{% endif %} style="width:14px;height:14px;vertical-align:middle;">
+                                    تایید
+                                </label>
+                                <button type="submit" class="mg-btn mg-btn-ghost mg-btn-sm" style="margin-top:7px; padding:4px 11px; font-size:0.78rem;">ذخیره</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="mg-empty" style="padding:36px 24px;">
             <i class="fa-regular fa-comment"></i>

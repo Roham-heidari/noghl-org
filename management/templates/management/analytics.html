@@ -11,7 +11,7 @@
 <style>
     .mg-analytics-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
         gap: 18px;
         margin-bottom: 24px;
     }
@@ -76,15 +76,15 @@
 </div>
 
 <!-- Charts row -->
-<div class="mg-charts-row" style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; margin-bottom:24px;">
+<div class="mg-charts-row" style="display:grid;  gap:24px; margin-bottom:24px;">
     <div class="mg-card mg-chart-card">
         <div class="mg-card-header">
             <h3><i class="fa-solid fa-chart-area"></i> فروش روزانه (۳۰ روز اخیر)</h3>
         </div>
         <div class="mg-card-body" style="display:flex;align-items:center;justify-content:center;height:220px;">
             <canvas id="chartDaily" class="mg-sparkline"></canvas>
-            <script id="chart-daily-labels" type="application/json">{{ daily_labels|json_script:"daily-labels" }}</script>
-            <script id="chart-daily-values" type="application/json">{{ daily_sales|json_script:"daily-values" }}</script>
+            {{ daily_labels|json_script:"chart-daily-labels" }}
+            {{ daily_sales|json_script:"chart-daily-values" }}
         </div>
     </div>
     <div class="mg-card mg-chart-card">
@@ -93,8 +93,8 @@
         </div>
         <div class="mg-card-body" style="display:flex;align-items:center;justify-content:center;height:220px;">
             <canvas id="chartMonthly" class="mg-sparkline"></canvas>
-            <script id="chart-monthly-labels" type="application/json">{{ monthly_labels|json_script:"monthly-labels" }}</script>
-            <script id="chart-monthly-values" type="application/json">{{ monthly_sales|json_script:"monthly-values" }}</script>
+            {{ monthly_labels|json_script:"chart-monthly-labels" }}
+            {{ monthly_sales|json_script:"chart-monthly-values" }}
         </div>
     </div>
 </div>
@@ -106,26 +106,28 @@
     </div>
     <div class="mg-card-body">
         {% if top_products %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>محصول</th>
-                    <th style="width:120px;">تعداد فروش</th>
-                    <th style="width:160px;">درآمد (تومان)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in top_products %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td><strong>{{ item.product_title }}</strong></td>
-                    <td>{{ item.total_qty }}</td>
-                    <td>{{ item.total_revenue|intcomma }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>محصول</th>
+                        <th style="width:120px;">تعداد فروش</th>
+                        <th style="width:160px;">درآمد (تومان)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in top_products %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ item.product_title }}</strong></td>
+                        <td>{{ item.total_qty }}</td>
+                        <td>{{ item.total_revenue|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="mg-empty" style="padding:24px;">
             <i class="fa-regular fa-trophy"></i>
@@ -142,26 +144,28 @@
     </div>
     <div class="mg-card-body">
         {% if top_categories %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>دسته‌بندی</th>
-                    <th style="width:120px;">تعداد فروش</th>
-                    <th style="width:160px;">درآمد (تومان)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in top_categories %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td><strong>{{ item.product__category__title }}</strong></td>
-                    <td>{{ item.total_qty }}</td>
-                    <td>{{ item.total_revenue|intcomma }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>دسته‌بندی</th>
+                        <th style="width:120px;">تعداد فروش</th>
+                        <th style="width:160px;">درآمد (تومان)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in top_categories %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ item.product__category__title }}</strong></td>
+                        <td>{{ item.total_qty }}</td>
+                        <td>{{ item.total_revenue|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="mg-empty" style="padding:24px;">
             <i class="fa-regular fa-layer-group"></i>
@@ -171,5 +175,4 @@
     </div>
 </div>
 
-<script src="{% static 'management/js/management.js' %}"></script>
 {% endblock content %}

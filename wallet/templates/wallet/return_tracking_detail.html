@@ -12,17 +12,17 @@
 .status-pending{ background:#fef3c7; color:#92400e; }
 .status-approved{ background:#dbeafe; color:#1e40af; }
 .step-item{ position:relative; }
-.step-label{ white-space:nowrap; }
+.return-stepper .step-label{ white-space:normal; overflow-wrap:anywhere; }
 .lightbox-item img{ cursor:pointer; }
-.detail-card{ border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff; }
+.return-detail-card{ border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff; }
 .zoom-img{ cursor:zoom-in; border-radius:6px; transition:transform 0.2s; }
 .zoom-img:hover{ transform:scale(1.03); }
 html.dark-mode .return-header-wrap{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text)!important; }
 html.dark-mode .return-header-wrap h1{ color:var(--td-primary)!important; }
 html.dark-mode .status-badge{ color:var(--td-text-body)!important; }
-html.dark-mode .detail-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
-html.dark-mode .detail-card > div:first-child{ color:var(--td-text-muted)!important; }
-html.dark-mode .detail-card > div:last-child{ color:var(--td-text)!important; }
+html.dark-mode .return-detail-card{ background:var(--td-bg-card)!important; border-color:var(--td-border)!important; color:var(--td-text-body)!important; }
+html.dark-mode .return-detail-card > div:first-child{ color:var(--td-text-muted)!important; }
+html.dark-mode .return-detail-card > div:last-child{ color:var(--td-text)!important; }
 html.dark-mode .step-circle{ background:var(--td-input-bg)!important; border-color:var(--td-border-light)!important; color:var(--td-text-body)!important; }
 html.dark-mode .step-line{ background:var(--td-border-light)!important; }
 html.dark-mode .step-label{ color:var(--td-text-muted)!important; }
@@ -45,7 +45,7 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
 
         <!-- Header -->
         <div class="return-header-wrap reveal" style="border:2px solid #15803D; border-radius:16px; padding:18px 20px; background:#fffbf6; margin-bottom:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
                 <div>
                     <h1 style="margin:0 0 4px; color:#15803D;">درخواست مرجوعی #{{ rr.pk }}</h1>
                     <div style="color:#5c544f; font-size:0.9rem;"> سفارش {{ rr.order.order_number }} · {{ rr.order_item.product_title }}</div>
@@ -75,20 +75,20 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
         </div>
 
         <!-- Details grid -->
-        <div class="return-details-grid reveal" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-bottom:20px;">
-            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+        <div class="return-details-grid reveal" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px, 100%), 1fr)); gap:16px; margin-bottom:20px;">
+            <div class="return-detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
                 <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">دلیل مرجوعی</div>
                 <div style="color:#4a443f; font-weight:600;">{{ rr.get_reason_display }}</div>
             </div>
-            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+            <div class="return-detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
                 <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">آدرس دریافت</div>
                 <div style="color:#4a443f; font-size:0.92rem;">{{ rr.pickup_address }}</div>
             </div>
-            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+            <div class="return-detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
                 <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">تلفن تماس</div>
                 <div style="color:#4a443f; font-weight:600;">{{ rr.pickup_phone }}</div>
             </div>
-            <div class="detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
+            <div class="return-detail-card" style="border:1px solid #e7dccf; border-radius:12px; padding:16px; background:#fff;">
                 <div style="font-size:0.8rem; color:#7a6f66; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">مبلغ استرداد</div>
                 <div style="color:#4a443f; font-weight:700;">{{ rr.refund_amount|persian_number }} تومان</div>
             </div>
@@ -122,7 +122,7 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
         {% if pickup %}
         <div class="pickup-card reveal" style="border:1px solid #e7dccf; border-radius:14px; padding:18px; background:#fff; margin-bottom:20px;">
             <h3 style="margin-top:0; color:#15803D; font-size:1rem;">اطلاعات دریافت (کورییه)</h3>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; font-size:0.92rem; color:#4a443f;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%), 1fr)); gap:12px; font-size:0.92rem; color:#4a443f;">
                 <div><strong>نام کورییه:</strong> {{ pickup.courier_name|default:'تخصیص نشده' }}</div>
                 <div><strong>تلفن کورییه:</strong> {{ pickup.courier_phone|default:'-' }}</div>
                 <div><strong>تاریخ دریافت:</strong> {{ pickup.pickup_date|default:'-' }}</div>
@@ -155,7 +155,7 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
         {% if returned_product %}
         <div class="returned-card reveal" style="border:1px solid #e7dccf; border-radius:14px; padding:18px; background:#fbfaf7; margin-bottom:20px;">
             <h3 style="margin-top:0; color:#15803D; font-size:1rem;">محصول مرجوعی نهایی</h3>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; font-size:0.92rem; color:#4a443f;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%), 1fr)); gap:12px; font-size:0.92rem; color:#4a443f;">
                 <div><strong>محصول:</strong> {{ returned_product.product_title }}</div>
                 <div><strong>تعداد:</strong> {{ returned_product.quantity }}</div>
                 <div><strong>حالت فیزیکی:</strong> <span class="status-badge status-{{ returned_product.condition }}">{{ returned_product.get_condition_display }}</span></div>

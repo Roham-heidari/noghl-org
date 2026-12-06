@@ -60,32 +60,34 @@
     </div>
     <div class="mg-card-body">
         {% if orders %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:120px;">شماره سفارش</th>
-                    <th style="width:140px;">مبلغ نهایی</th>
-                    <th style="width:130px;">وضعیت</th>
-                    <th style="width:130px;">پرداخت</th>
-                    <th style="width:140px;">تاریخ</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for order in orders %}
-                <tr>
-                    <td><strong>{{ order.order_number }}</strong></td>
-                    <td>{{ order.total_amount|intcomma }} تومان</td>
-                    <td>
-                        <span class="mg-badge-pill mg-badge-{{ order.status|slugify }}">{{ order.get_status_display }}</span>
-                    </td>
-                    <td>
-                        <span class="mg-badge-pill mg-badge-{{ order.payment_status }}">{{ order.payment_status }}</span>
-                    </td>
-                    <td>{{ order.created_at|date:"Y/m/d H:i" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:120px;">شماره سفارش</th>
+                        <th style="width:140px;">مبلغ نهایی</th>
+                        <th style="width:130px;">وضعیت</th>
+                        <th style="width:130px;">پرداخت</th>
+                        <th style="width:140px;">تاریخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td><strong>{{ order.order_number }}</strong></td>
+                        <td>{{ order.total_amount|intcomma }} تومان</td>
+                        <td>
+                            <span class="mg-badge-pill mg-badge-{{ order.status|slugify }}">{{ order.get_status_display }}</span>
+                        </td>
+                        <td>
+                            <span class="mg-badge-pill mg-badge-{{ order.payment_status }}">{{ order.payment_status }}</span>
+                        </td>
+                        <td>{{ order.created_at|date:"Y/m/d H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="mg-empty" style="padding:24px;">
             <i class="fa-regular fa-inbox"></i>

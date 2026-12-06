@@ -14,7 +14,7 @@
         </div>
 
         {% if returns %}
-        <div class="returns-table-wrap reveal">
+        <div class="returns-table-wrap reveal" role="region" aria-label="جدول مرجوعی‌ها" tabindex="0">
             <table class="orders-table returns-table">
                 <thead>
                     <tr>
@@ -56,6 +56,9 @@
     </div>
 </section>
 
+
+{% endblock content %}
+
 {% block extra_css %}
 <style>
 .returns-table{ width:100%; border-collapse:collapse; }
@@ -71,4 +74,3 @@ html.dark-mode .refund-amt{ color:var(--td-primary)!important; }
 html.dark-mode .empty-state{ background:var(--td-bg-soft)!important; border-color:var(--td-border-light)!important; color:var(--td-text-muted)!important; }
 </style>
 {% endblock extra_css %}
-{% endblock content %}

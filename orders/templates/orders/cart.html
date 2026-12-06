@@ -13,7 +13,7 @@
         </div>
 
         {% if items %}
-        <div class="cart-table-wrap" style="overflow-x:auto;">
+        <div class="cart-table-wrap" role="region" aria-label="جدول سبد خرید" tabindex="0">
             <table class="cart-table">
                 <thead>
                     <tr>
@@ -96,6 +96,9 @@
         {% endif %}
     </div>
 </section>
+
+{% endblock content %}
+
 {% block extra_css %}
 <style>
 html.dark-mode .section-title{ color:var(--td-text)!important; }
@@ -116,4 +119,3 @@ html.dark-mode .empty-cart h2{ color:var(--td-text)!important; }
 html.dark-mode .empty-cart p{ color:var(--td-text-muted)!important; }
 </style>
 {% endblock extra_css %}
-{% endblock content %}

@@ -17,34 +17,39 @@
         <div class="profile-card wide">
             <h3>آخرین سفارشات</h3>
             {% if recent_orders %}
-            <table class="orders-table">
-                <thead>
-                    <tr>
-                        <th>شماره سفارش</th>
-                        <th style="text-align:center;">تاریخ</th>
-                        <th style="text-align:center;">مبلغ کل</th>
-                        <th style="text-align:center;">وضعیت</th>
-                        <th style="text-align:center;">عملیات</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for order in recent_orders %}
-                    <tr>
-                        <td><strong>{{ order.order_number }}</strong></td>
-                        <td style="text-align:center;">{{ order.created_at|persian_date_long }}</td>
-                        <td style="text-align:center; font-weight:700;">{{ order.total_amount|persian_number }} تومان</td>
-                        <td style="text-align:center;"><span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
-                        <td style="text-align:center;"><a href="{% url 'orders:order_detail' order.id %}" class="btn-ghost">مشاهده</a></td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>شماره سفارش</th>
+                            <th style="text-align:center;">تاریخ</th>
+                            <th style="text-align:center;">مبلغ کل</th>
+                            <th style="text-align:center;">وضعیت</th>
+                            <th style="text-align:center;">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td><strong>{{ order.order_number }}</strong></td>
+                            <td style="text-align:center;">{{ order.created_at|persian_date_long }}</td>
+                            <td style="text-align:center; font-weight:700;">{{ order.total_amount|persian_number }} تومان</td>
+                            <td style="text-align:center;"><span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                            <td style="text-align:center;"><a href="{% url 'orders:order_detail' order.id %}" class="btn-ghost">مشاهده</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% else %}
             <p class="empty-msg">هیچ سفارشی ثبت نشده است.</p>
             {% endif %}
         </div>
     </div>
 </div>
+
+{% endblock content %}
+
 {% block extra_css %}
 <style>
 html.dark-mode .section-title{ color:var(--td-text)!important; }
@@ -55,4 +60,3 @@ html.dark-mode .empty-msg{ color:var(--td-text-body)!important; }
 html.dark-mode .btn-ghost{ color:var(--td-primary)!important; }
 </style>
 {% endblock extra_css %}
-{% endblock content %}

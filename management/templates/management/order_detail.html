@@ -14,7 +14,7 @@
 <style>
     .mg-order-meta-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
         gap: 16px;
         margin-bottom: 24px;
     }
@@ -180,36 +180,38 @@ html.dark-mode .mg-badge-pill{ color:var(--td-text-body)!important; }
         <h3><i class="fa-solid fa-box"></i> اقلام سفارش</h3>
     </div>
     <div class="mg-card-body">
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:80px;">#</th>
-                    <th>محصول</th>
-                    <th style="width:120px;">قیمت واحد</th>
-                    <th style="width:100px;">تعداد</th>
-                    <th style="width:140px;">مبلغ کل</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in order.items.all %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td>
-                        <strong>{{ item.product_title }}</strong>
-                        {% if item.weight_variant %}<br><span style="font-size:0.82rem;color:#7a6f66;">وزن: {{ item.weight_variant.weight_grams|intcomma }} گرم</span>{% endif %}
-                        {% if item.product %}<br><span style="font-size:0.82rem;color:#7a6f66;">{{ item.product.category.title }}</span>{% endif %}
-                    </td>
-                    <td>{{ item.unit_price|intcomma }} تومان</td>
-                    <td>{{ item.quantity }}</td>
-                    <td><strong>{{ item.line_total|intcomma }}</strong> تومان</td>
-                </tr>
-                {% endfor %}
-                <tr style="font-weight:700; background:rgba(21,128,61,0.06);">
-                    <td colspan="4" style="text-align:left;">مبلغ نهایی</td>
-                    <td>{{ order.total_amount|intcomma }} تومان</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:80px;">#</th>
+                        <th>محصول</th>
+                        <th style="width:120px;">قیمت واحد</th>
+                        <th style="width:100px;">تعداد</th>
+                        <th style="width:140px;">مبلغ کل</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items.all %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ item.product_title }}</strong>
+                            {% if item.weight_variant %}<br><span style="font-size:0.82rem;color:#7a6f66;">وزن: {{ item.weight_variant.weight_grams|intcomma }} گرم</span>{% endif %}
+                            {% if item.product %}<br><span style="font-size:0.82rem;color:#7a6f66;">{{ item.product.category.title }}</span>{% endif %}
+                        </td>
+                        <td>{{ item.unit_price|intcomma }} تومان</td>
+                        <td>{{ item.quantity }}</td>
+                        <td><strong>{{ item.line_total|intcomma }}</strong> تومان</td>
+                    </tr>
+                    {% endfor %}
+                    <tr style="font-weight:700; background:rgba(21,128,61,0.06);">
+                        <td colspan="4" style="text-align:left;">مبلغ نهایی</td>
+                        <td>{{ order.total_amount|intcomma }} تومان</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 

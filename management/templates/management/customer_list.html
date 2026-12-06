@@ -65,39 +65,41 @@
 <div class="mg-card">
     <div class="mg-card-body" style="padding:0;">
         {% if customers %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>مشتری</th>
-                    <th style="width:140px;">ایمیل</th>
-                    <th style="width:120px;">تلفن</th>
-                    <th style="width:120px;">تعداد سفارش</th>
-                    <th style="width:140px;">مجموع خرید</th>
-                    <th style="width:140px;">تاریخ ثبت‌نام</th>
-                    <th style="width:140px;">عملیات</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for customer in customers %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td>
-                        <strong>{{ customer.get_full_name }}</strong><br>
-                        <span style="font-size:0.82rem;color:#7a6f66;">#{ customer.id }}</span>
-                    </td>
-                    <td>{{ customer.email }}</td>
-                    <td>{{ customer.phone }}</td>
-                    <td>{{ customer.order_count }}</td>
-                    <td>{{ customer.total_spent|default:0|intcomma }} تومان</td>
-                    <td>{{ customer.date_join|date:"Y/m/d" }}</td>
-                    <td>
-                        <a href="{% url 'management:customer_detail' customer.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm">نمایش</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>مشتری</th>
+                        <th style="width:140px;">ایمیل</th>
+                        <th style="width:120px;">تلفن</th>
+                        <th style="width:120px;">تعداد سفارش</th>
+                        <th style="width:140px;">مجموع خرید</th>
+                        <th style="width:140px;">تاریخ ثبت‌نام</th>
+                        <th style="width:140px;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ customer.get_full_name }}</strong><br>
+                            <span style="font-size:0.82rem;color:#7a6f66;">#{ customer.id }}</span>
+                        </td>
+                        <td>{{ customer.email }}</td>
+                        <td>{{ customer.phone }}</td>
+                        <td>{{ customer.order_count }}</td>
+                        <td>{{ customer.total_spent|default:0|intcomma }} تومان</td>
+                        <td>{{ customer.date_join|date:"Y/m/d" }}</td>
+                        <td>
+                            <a href="{% url 'management:customer_detail' customer.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm">نمایش</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="mg-empty" style="padding:36px 24px;">
             <i class="fa-regular fa-users"></i>

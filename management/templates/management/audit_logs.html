@@ -26,32 +26,34 @@
 <div class="mg-card">
     <div class="mg-card-body" style="padding:0;">
         {% if logs %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>کاربر</th>
-                    <th style="width:120px;">عملیات</th>
-                    <th style="width:140px;">مدل</th>
-                    <th style="width:100px;">شناسه آبجکت</th>
-                    <th style="width:140px;">آدرس IP</th>
-                    <th style="width:140px;">تاریخ</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for log in logs %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td>{{ log.user.get_full_name|default:log.user.email }}</td>
-                    <td>{{ log.action }}</td>
-                    <td>{{ log.model_name|default:'—' }}</td>
-                    <td>{{ log.object_id|default:'—' }}</td>
-                    <td>{{ log.ip_address|default:'—' }}</td>
-                    <td>{{ log.created_at|date:"Y/m/d H:i:s" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>کاربر</th>
+                        <th style="width:120px;">عملیات</th>
+                        <th style="width:140px;">مدل</th>
+                        <th style="width:100px;">شناسه آبجکت</th>
+                        <th style="width:140px;">آدرس IP</th>
+                        <th style="width:140px;">تاریخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ log.user.get_full_name|default:log.user.email }}</td>
+                        <td>{{ log.action }}</td>
+                        <td>{{ log.model_name|default:'—' }}</td>
+                        <td>{{ log.object_id|default:'—' }}</td>
+                        <td>{{ log.ip_address|default:'—' }}</td>
+                        <td>{{ log.created_at|date:"Y/m/d H:i:s" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="mg-empty" style="padding:36px 24px;">
             <i class="fa-regular fa-file-contract"></i>

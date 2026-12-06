@@ -10,11 +10,24 @@
     const sidebarToggle = document.getElementById('mgSidebarToggle');
     const sidebar = document.querySelector('.mg-sidebar');
     const sidebarOverlay = document.querySelector('.mg-sidebar-overlay');
+    const sidebarQuery = window.matchMedia('(max-width: 1023px)');
+    let sidebarScrollPosition = 0;
+    function syncSidebarAccess() {
+        if (sidebar) sidebar.inert = sidebarQuery.matches && !sidebar.classList.contains('open');
+    }
+    syncSidebarAccess();
+    sidebarQuery.addEventListener('change', () => { closeMgSidebar(); syncSidebarAccess(); });
     if (sidebarToggle && sidebar) {
         sidebarToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-            document.body.classList.toggle('mg-sidebar-open');
-            if (sidebarOverlay) sidebarOverlay.classList.toggle('open');
+            if (sidebar.classList.contains('open')) { closeMgSidebar(); return; }
+            sidebarScrollPosition = window.scrollY;
+            document.body.style.top = `-${sidebarScrollPosition}px`;
+            sidebar.classList.add('open');
+            document.body.classList.add('mg-sidebar-open');
+            if (sidebarOverlay) sidebarOverlay.classList.add('open');
+            sidebarToggle.setAttribute('aria-expanded', 'true');
+            syncSidebarAccess();
+            sidebar.querySelector('button, a')?.focus({ preventScroll: true });
         });
     }
 
@@ -26,7 +39,7 @@
     // Close sidebar when clicking outside (mobile)
     document.addEventListener('click', (e) => {
         if (sidebar && sidebar.classList.contains('open') &&
-            !sidebar.contains(e.target) && !sidebarToggle.contains(e.target)) {
+            !sidebar.contains(e.target) && !sidebarToggle?.contains(e.target)) {
             closeMgSidebar();
         }
     });
@@ -37,10 +50,27 @@
     });
 
     function closeMgSidebar() {
+        const wasOpen = sidebar?.classList.contains('open');
         if (sidebar) sidebar.classList.remove('open');
         if (document.body) document.body.classList.remove('mg-sidebar-open');
         if (sidebarOverlay) sidebarOverlay.classList.remove('open');
+        sidebarToggle?.setAttribute('aria-expanded', 'false');
+        if (wasOpen) {
+            document.body.style.top = '';
+            window.scrollTo({ top: sidebarScrollPosition, behavior: 'instant' });
+            sidebarToggle?.focus({ preventScroll: true });
+        }
+        syncSidebarAccess();
     }
+    sidebar?.querySelector('.mg-sidebar-close')?.addEventListener('click', closeMgSidebar);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeMgSidebar();
+        if (e.key !== 'Tab' || !sidebar?.classList.contains('open')) return;
+        const controls = [...sidebar.querySelectorAll('a, button')].filter(el => el.getClientRects().length && !el.disabled);
+        const first = controls[0], last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+    });
 
     // ---------- User dropdown ----------
     const userBtn = document.getElementById('mgUserBtn');
@@ -48,11 +78,20 @@
     if (userBtn && userMenu) {
         userBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            userMenu.classList.toggle('open');
+            const open = userBtn.parentElement.classList.toggle('open');
+            userBtn.setAttribute('aria-expanded', String(open));
         });
         document.addEventListener('click', (e) => {
             if (!userMenu.contains(e.target) && !userBtn.contains(e.target)) {
-                userMenu.classList.remove('open');
+                userBtn.parentElement.classList.remove('open');
+                userBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && userBtn.parentElement.classList.contains('open')) {
+                userBtn.parentElement.classList.remove('open');
+                userBtn.setAttribute('aria-expanded', 'false');
+                userBtn.focus();
             }
         });
     }
@@ -82,6 +121,7 @@
         const ctx = canvas.getContext('2d');
         const dpr = window.devicePixelRatio || 1;
         const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height || !labels.length) return;
         canvas.width = rect.width * dpr;
         canvas.height = rect.height * dpr;
         ctx.scale(dpr, dpr);
@@ -102,29 +142,29 @@
             ctx.fillText(Math.round(v), x + barW / 2, y - 8);
         });
         ctx.fillStyle = '#7a6f66';
-        ctx.font = '500 11px Vazirmatn';
+        ctx.font = '500 12px Vazirmatn';
         ctx.textAlign = 'center';
+        const labelStep = Math.max(1, Math.ceil(labels.length / Math.max(2, Math.floor(w / 70))));
         labels.forEach((l, i) => {
+            if (i % labelStep !== 0 && i !== labels.length - 1) return;
             const x = pad + i * ((w - pad * 2) / labels.length) + ((w - pad * 2) / labels.length) / 2;
             ctx.fillText(l, x, h - 8);
         });
     }
 
     // Draw charts if data present
-    const dailyLabelsEl = document.getElementById('chart-daily-labels');
-    const dailyValuesEl = document.getElementById('chart-daily-values');
-    if (dailyLabelsEl && dailyValuesEl) {
-        const labels = JSON.parse(dailyLabelsEl.textContent || '[]');
-        const values = JSON.parse(dailyValuesEl.textContent || '[]');
-        drawBarChart('chartDaily', labels, values, '#15803D');
-    }
-
-    const monthlyLabelsEl = document.getElementById('chart-monthly-labels');
-    const monthlyValuesEl = document.getElementById('chart-monthly-values');
-    if (monthlyLabelsEl && monthlyValuesEl) {
-        const labels = JSON.parse(monthlyLabelsEl.textContent || '[]');
-        const values = JSON.parse(monthlyValuesEl.textContent || '[]');
-        drawBarChart('chartMonthly', labels, values, '#b45309');
+    for (const [period, canvasId, color] of [['daily', 'chartDaily', '#15803D'], ['monthly', 'chartMonthly', '#b45309']]) {
+        const labelsEl = document.getElementById(`chart-${period}-labels`);
+        const valuesEl = document.getElementById(`chart-${period}-values`);
+        const canvas = document.getElementById(canvasId);
+        if (!labelsEl || !valuesEl || !canvas) continue;
+        const labels = JSON.parse(labelsEl.textContent || '[]');
+        const values = JSON.parse(valuesEl.textContent || '[]').map(Number);
+        const draw = () => drawBarChart(canvasId, labels, values, color);
+        draw();
+        if ('ResizeObserver' in window) new ResizeObserver(draw).observe(canvas.parentElement);
+        else window.addEventListener('resize', draw);
+        document.fonts?.ready.then(draw);
     }
 
     // ---------- Theme toggle (dark / light mode) ----------

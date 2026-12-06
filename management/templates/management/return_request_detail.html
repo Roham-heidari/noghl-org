@@ -96,7 +96,7 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
 <!-- Request Info -->
 <div class="mg-card">
     <div class="mg-card-header"><h3><i class="fa-solid fa-file-circle-info"></i> اطلاعات درخواست</h3></div>
-    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:16px;">
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(min(220px, 100%), 1fr)); gap:16px;">
         <div class="mg-info-item">
             <div class="mg-info-label">سفارش</div>
             <div class="mg-info-value"><strong>{{ rr.order.order_number }}</strong></div>
@@ -147,7 +147,7 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
 <!-- Messages / Notes -->
 <div class="mg-card" style="margin-top:16px;">
     <div class="mg-card-header"><h3><i class="fa-solid fa-comments"></i> پیام‌ها و یادداشت‌ها</h3></div>
-    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:16px;">
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(min(220px, 100%), 1fr)); gap:16px;">
         {% if rr.customer_message %}
         <div class="mg-info-item">
             <div class="mg-info-label" style="color:#15803D;">پیام مدیر به مشتری</div>
@@ -206,7 +206,7 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
 {% if pickup %}
 <div class="mg-card" style="margin-top:16px;">
     <div class="mg-card-header"><h3><i class="fa-solid fa-truck"></i> زمان‌بندی دریافت (کورییه)</h3></div>
-    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:16px;">
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(min(200px, 100%), 1fr)); gap:16px;">
         <div class="mg-info-item"><div class="mg-info-label">نام کورییه</div><div class="mg-info-value">{{ pickup.courier_name|default:'—' }}</div></div>
         <div class="mg-info-item"><div class="mg-info-label">تلفن کورییه</div><div class="mg-info-value">{{ pickup.courier_phone|default:'—' }}</div></div>
         <div class="mg-info-item"><div class="mg-info-label">تاریخ دریافت</div><div class="mg-info-value">{{ pickup.pickup_date|date:"Y/m/d"|default:'—' }}</div></div>
@@ -242,7 +242,7 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
 {% if inspection %}
 <div class="mg-card" style="margin-top:16px;">
     <div class="mg-card-header"><h3><i class="fa-solid fa-magnifying-glass"></i> بازبینی نهایی انبار</h3></div>
-    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap:16px;">
+    <div class="mg-card-body" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(min(200px, 100%), 1fr)); gap:16px;">
         <div class="mg-info-item"><div class="mg-info-label">نتیجه</div><div class="mg-info-value" style="font-weight:700; {% if inspection.result == 'approved' %}color:#15803D;{% else %}color:#dc2626;{% endif %}">{{ inspection.get_result_display }}</div></div>
         <div class="mg-info-item"><div class="mg-info-label">بازرسی‌کننده</div><div class="mg-info-value">{{ inspection.inspector.get_full_name|default:'—' }}</div></div>
         <div class="mg-info-item"><div class="mg-info-label">تاریخ بازبینی</div><div class="mg-info-value">{{ inspection.inspection_date|date:"Y/m/d H:i" }}</div></div>
@@ -294,32 +294,36 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
 <div class="mg-card" style="margin-top:16px;">
     <div class="mg-card-header"><h3><i class="fa-solid fa-clock-rotate-left"></i> سابقه تغییر وضعیت</h3></div>
     <div class="mg-card-body">
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th>وضعیت قبلی</th>
-                    <th>وضعیت جدید</th>
-                    <th style="width:160px;">تغییرات توسط</th>
-                    <th style="width:200px;">تاریخ</th>
-                    <th style="width:260px;">یادداشت</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for h in history %}
-                <tr>
-                    <td style="color:#7a6f66;">{{ h.from_status|default:'—' }}</td>
-                    <td><strong>{{ h.to_status }}</strong></td>
-                    <td>{{ h.changed_by.get_full_name|default:'—' }}</td>
-                    <td>{{ h.created_at|date:"Y/m/d H:i" }}</td>
-                    <td style="color:#3d342e; font-size:0.88rem;">{{ h.note|default:'—' }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th>وضعیت قبلی</th>
+                        <th>وضعیت جدید</th>
+                        <th style="width:160px;">تغییرات توسط</th>
+                        <th style="width:200px;">تاریخ</th>
+                        <th style="width:260px;">یادداشت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in history %}
+                    <tr>
+                        <td style="color:#7a6f66;">{{ h.from_status|default:'—' }}</td>
+                        <td><strong>{{ h.to_status }}</strong></td>
+                        <td>{{ h.changed_by.get_full_name|default:'—' }}</td>
+                        <td>{{ h.created_at|date:"Y/m/d H:i" }}</td>
+                        <td style="color:#3d342e; font-size:0.88rem;">{{ h.note|default:'—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 {% endif %}
 
+
+{% endblock content %}
 {% block extra_js %}
 <script>
 (function(){
@@ -349,4 +353,3 @@ html.dark-mode .return-lightbox-close{ color:#fff!important; background:rgba(255
 })();
 </script>
 {% endblock extra_js %}
-{% endblock content %}

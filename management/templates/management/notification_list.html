@@ -29,43 +29,45 @@
 {% endif %}
 
 {% if notifications %}
-<table class="mg-table">
-    <thead>
-        <tr>
-            <th style="width:60px;">#</th>
-            <th>عنوان</th>
-            <th>پیام</th>
-            <th style="width:120px;">وضعیت</th>
-            <th style="width:140px;">تاریخ</th>
-            <th style="width:120px;">عملیات</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for notif in notifications %}
-        <tr {% if not notif.is_read %}style="background:rgba(21,128,61,0.05);"{% endif %}>
-            <td>{{ forloop.counter }}</td>
-            <td><strong>{{ notif.title }}</strong></td>
-            <td>{{ notif.message|truncatechars:120 }}</td>
-            <td>
-                <span class="mg-badge-pill {% if not notif.is_read %}mg-badge-unread{% else %}mg-badge-read{% endif %}">
-                    {% if not notif.is_read %}خوانده نشده{% else %}خوانده شده{% endif %}
-                </span>
-            </td>
-            <td>{{ notif.created_at|date:"Y/m/d H:i" }}</td>
-            <td>
-                {% if not notif.is_read %}
-                    <form method="post" action="{% url 'management:notification_mark_read' notif.pk %}" style="display:inline;">
-                        {% csrf_token %}
-                        <button type="submit" class="mg-btn mg-btn-ghost mg-btn-sm">خوانده شده</button>
-                    </form>
-                {% else %}
-                    <span style="color:#9a8a7c;">—</span>
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+    <table class="mg-table">
+        <thead>
+            <tr>
+                <th style="width:60px;">#</th>
+                <th>عنوان</th>
+                <th>پیام</th>
+                <th style="width:120px;">وضعیت</th>
+                <th style="width:140px;">تاریخ</th>
+                <th style="width:120px;">عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for notif in notifications %}
+            <tr {% if not notif.is_read %}style="background:rgba(21,128,61,0.05);"{% endif %}>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ notif.title }}</strong></td>
+                <td>{{ notif.message|truncatechars:120 }}</td>
+                <td>
+                    <span class="mg-badge-pill {% if not notif.is_read %}mg-badge-unread{% else %}mg-badge-read{% endif %}">
+                        {% if not notif.is_read %}خوانده نشده{% else %}خوانده شده{% endif %}
+                    </span>
+                </td>
+                <td>{{ notif.created_at|date:"Y/m/d H:i" }}</td>
+                <td>
+                    {% if not notif.is_read %}
+                        <form method="post" action="{% url 'management:notification_mark_read' notif.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="mg-btn mg-btn-ghost mg-btn-sm">خوانده شده</button>
+                        </form>
+                    {% else %}
+                        <span style="color:#9a8a7c;">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% else %}
 <div class="mg-empty" style="padding:36px 24px;">
     <i class="fa-regular fa-bell"></i>

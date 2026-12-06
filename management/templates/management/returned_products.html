@@ -29,7 +29,7 @@
 {% endif %}
 
 <!-- Stat Cards -->
-<div class="mg-stats-grid" style="margin-bottom:20px; display:grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap:12px;">
+<div class="mg-stats-grid" style="margin-bottom:20px; display:grid; grid-template-columns: repeat(auto-fit,minmax(min(170px, 100%), 1fr)); gap:12px;">
     <div class="mg-stat-card" style="border-left:4px solid #6b7280;">
         <div class="mg-stat-icon"><i class="fa-solid fa-box" style="color:#6b7280;"></i></div>
         <div>
@@ -93,67 +93,69 @@
 <div class="mg-card">
     <div class="mg-card-body" style="padding:0;">
         {% if products %}
-        <table class="mg-table">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>سفارش</th>
-                    <th style="width:150px;">مشتری</th>
-                    <th>محصول</th>
-                    <th style="width:90px;">تعداد</th>
-                    <th style="width:140px;">مبلغ استرداد</th>
-                    <th style="width:130px;">حالت فیزیکی</th>
-                    <th style="width:120px;">قابل فروش دوباره</th>
-                    <th style="width:120px;">بازسازی شده</th>
-                    <th style="width:140px;">تاریخ استرداد</th>
-                    <th style="width:160px;">عملیات</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for rp in products %}
-                <tr>
-                    <td style="text-align:right;">{{ forloop.counter }}</td>
-                    <td><strong>{{ rp.order.order_number }}</strong></td>
-                    <td style="text-align:right;">{{ rp.customer.get_full_name }}</td>
-                    <td style="text-align:right;">{{ rp.product_title }}</td>
-                    <td style="text-align:center;">{{ rp.quantity }}</td>
-                    <td style="text-align:right;">{{ rp.refund_amount|intcomma }} تومان</td>
-                    <td style="text-align:center;">
-                        <span class="mg-badge-pill" style="font-size:0.78rem; padding:3px 8px; {% if rp.condition == 'resalable' %}background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;{% elif rp.condition == 'damaged' or rp.condition == 'defective' %}background:#fdecea;color:#dc2626;border:1px solid #fecaca;{% elif rp.condition == 'awaiting_inspection' %}background:#fdf3e3;color:#b45309;border:1px solid #f3d7b1;{% else %}background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;{% endif %}">{{ rp.get_condition_display }}</span>
-                        <form method="post" action="{% url 'management:return_product_condition' rp.pk %}" style="display:inline-block; margin-top:6px;" onsubmit="return confirm('حالت فیزیکی محصول تغییر کند؟')">
-                            {% csrf_token %}
-                            <select name="condition" style="padding:3px 6px; font-size:0.75rem; border:1px solid #d4c6b0; border-radius:6px;">
-                                {% for code, label in condition_choices %}
-                                <option value="{{ code }}" {% if rp.condition == code %}selected{% endif %}>{{ label }}</option>
-                                {% endfor %}
-                            </select>
-                            <input type="text" name="condition_notes" placeholder="یادداشت..." style="padding:3px 6px; font-size:0.75rem; border:1px solid #d4c6b0; border-radius:6px; width:110px;">
-                            <button type="submit" class="mg-btn mg-btn-sm mg-btn-ghost" style="padding:3px 8px; font-size:0.75rem;">ثبت</button>
-                        </form>
-                    </td>
-                    <td style="text-align:center;">
-                        {% if rp.resalable %}<span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بله</span>{% else %}<span class="mg-badge-pill" style="background:#f3f4f6;color:#6b7280;font-size:0.78rem;">خیر</span>{% endif %}
-                    </td>
-                    <td style="text-align:center;">
-                        {% if rp.restocked %}<span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بله</span>{% else %}<span class="mg-badge-pill" style="background:#f3f4f6;color:#6b7280;font-size:0.78rem;">خیر</span>{% endif %}
-                    </td>
-                    <td style="text-align:center;">{{ rp.refund_date|date:"Y/m/d" }}</td>
-                    <td style="text-align:center;">
-                        {% if rp.resalable and not rp.restocked %}
-                        <form method="post" action="{% url 'management:return_product_restock' rp.pk %}" style="display:inline;" onsubmit="return confirm('این محصول به انبار قابل فروش اضافه شود؟')">
-                            {% csrf_token %}
-                            <button type="submit" class="mg-btn mg-btn-sm mg-btn-outline" style="padding:4px 10px; font-size:0.78rem;">بازسازی به انبار</button>
-                        </form>
-                        {% elif rp.restocked %}
-                        <span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بازسازی شده</span>
-                        {% else %}
-                        <span class="mg-btn mg-btn-sm mg-btn-ghost" style="padding:4px 10px; font-size:0.78rem; color:#9ca3af;">—</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+            <table class="mg-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>سفارش</th>
+                        <th style="width:150px;">مشتری</th>
+                        <th>محصول</th>
+                        <th style="width:90px;">تعداد</th>
+                        <th style="width:140px;">مبلغ استرداد</th>
+                        <th style="width:130px;">حالت فیزیکی</th>
+                        <th style="width:120px;">قابل فروش دوباره</th>
+                        <th style="width:120px;">بازسازی شده</th>
+                        <th style="width:140px;">تاریخ استرداد</th>
+                        <th style="width:160px;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rp in products %}
+                    <tr>
+                        <td style="text-align:right;">{{ forloop.counter }}</td>
+                        <td><strong>{{ rp.order.order_number }}</strong></td>
+                        <td style="text-align:right;">{{ rp.customer.get_full_name }}</td>
+                        <td style="text-align:right;">{{ rp.product_title }}</td>
+                        <td style="text-align:center;">{{ rp.quantity }}</td>
+                        <td style="text-align:right;">{{ rp.refund_amount|intcomma }} تومان</td>
+                        <td style="text-align:center;">
+                            <span class="mg-badge-pill" style="font-size:0.78rem; padding:3px 8px; {% if rp.condition == 'resalable' %}background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;{% elif rp.condition == 'damaged' or rp.condition == 'defective' %}background:#fdecea;color:#dc2626;border:1px solid #fecaca;{% elif rp.condition == 'awaiting_inspection' %}background:#fdf3e3;color:#b45309;border:1px solid #f3d7b1;{% else %}background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;{% endif %}">{{ rp.get_condition_display }}</span>
+                            <form method="post" action="{% url 'management:return_product_condition' rp.pk %}" style="display:inline-block; margin-top:6px;" onsubmit="return confirm('حالت فیزیکی محصول تغییر کند؟')">
+                                {% csrf_token %}
+                                <select name="condition" style="padding:3px 6px; font-size:0.75rem; border:1px solid #d4c6b0; border-radius:6px;">
+                                    {% for code, label in condition_choices %}
+                                    <option value="{{ code }}" {% if rp.condition == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="text" name="condition_notes" placeholder="یادداشت..." style="padding:3px 6px; font-size:0.75rem; border:1px solid #d4c6b0; border-radius:6px; width:110px;">
+                                <button type="submit" class="mg-btn mg-btn-sm mg-btn-ghost" style="padding:3px 8px; font-size:0.75rem;">ثبت</button>
+                            </form>
+                        </td>
+                        <td style="text-align:center;">
+                            {% if rp.resalable %}<span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بله</span>{% else %}<span class="mg-badge-pill" style="background:#f3f4f6;color:#6b7280;font-size:0.78rem;">خیر</span>{% endif %}
+                        </td>
+                        <td style="text-align:center;">
+                            {% if rp.restocked %}<span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بله</span>{% else %}<span class="mg-badge-pill" style="background:#f3f4f6;color:#6b7280;font-size:0.78rem;">خیر</span>{% endif %}
+                        </td>
+                        <td style="text-align:center;">{{ rp.refund_date|date:"Y/m/d" }}</td>
+                        <td style="text-align:center;">
+                            {% if rp.resalable and not rp.restocked %}
+                            <form method="post" action="{% url 'management:return_product_restock' rp.pk %}" style="display:inline;" onsubmit="return confirm('این محصول به انبار قابل فروش اضافه شود؟')">
+                                {% csrf_token %}
+                                <button type="submit" class="mg-btn mg-btn-sm mg-btn-outline" style="padding:4px 10px; font-size:0.78rem;">بازسازی به انبار</button>
+                            </form>
+                            {% elif rp.restocked %}
+                            <span class="mg-badge-pill" style="background:#e7f7ee;color:#15803D;font-size:0.78rem;">بازسازی شده</span>
+                            {% else %}
+                            <span class="mg-btn mg-btn-sm mg-btn-ghost" style="padding:4px 10px; font-size:0.78rem; color:#9ca3af;">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         <div class="mg-pagination" style="margin-top:14px; display:flex; gap:8px; align-items:center;">
             {% if products.has_previous %}
                 <a href="?page={{ products.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if condition %}&condition={{ condition }}{% endif %}{% if restocked %}&restocked={{ restocked }}{% endif %}{% if from_date %}&from_date={{ from_date }}{% endif %}{% if to_date %}&to_date={{ to_date }}{% endif %}">قبلی</a>
@@ -171,6 +173,9 @@
         {% endif %}
     </div>
 </div>
+
+{% endblock content %}
+
 {% block extra_css %}
 <style>
 html.dark-mode .mg-page-header h2{ color:var(--td-text)!important; }
@@ -192,4 +197,3 @@ html.dark-mode .mg-badge-pill[style*="background:#f3f4f6"]{ background:var(--td-
 html.dark-mode .mg-btn.mg-btn-outline{ color:var(--td-primary)!important; border-color:var(--td-primary)!important; }
 </style>
 {% endblock extra_css %}
-{% endblock content %}

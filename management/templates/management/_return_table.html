@@ -14,40 +14,42 @@ html.dark-mode .mg-badge-pill[style*="color:#6b7280"]{ color:var(--td-text-muted
 </style>
 
 {% if items %}
-<table class="mg-table">
-    <thead>
-        <tr>
-            <th style="width:60px;">#</th>
-            <th>سفارش</th>
-            <th style="width:150px;">مشتری</th>
-            <th>محصول</th>
-            <th style="width:120px;">دلیل</th>
-            <th style="width:130px;">مبلغ استرداد</th>
-            <th style="width:130px;">وضعیت</th>
-            <th style="width:140px;">تاریخ</th>
-            <th style="width:150px;">عملیات</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for rr in items %}
-        <tr>
-            <td style="text-align:right;">{{ forloop.counter }}</td>
-            <td><strong>{{ rr.order.order_number }}</strong></td>
-            <td style="text-align:right;">{{ rr.customer.get_full_name }}</td>
-            <td style="text-align:right;">{{ rr.order_item.product_title }}</td>
-            <td style="text-align:right; font-size:0.85rem; color:#3d342e;">{{ rr.reason_label }}</td>
-            <td style="text-align:right;">{{ rr.refund_amount|intcomma }} تومان</td>
-            <td style="text-align:center;">
-                <span class="mg-badge-pill" style="font-size:0.78rem; padding:4px 9px; {% if rr.status == 'approved' %}background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;{% elif rr.status == 'rejected' %}background:#fdecea;color:#dc2626;border:1px solid #fecaca;{% elif rr.status == 'refunded' %}background:#e7f7ee;color:#0ea5e9;border:1px solid #bae6fd;{% elif rr.status == 'pending_review' %}background:#fdf3e3;color:#b45309;border:1px solid #f3d7b1;{% else %}background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;{% endif %}">{{ rr.get_status_display }}</span>
-            </td>
-            <td style="text-align:center;">{{ rr.created_at|date:"Y/m/d H:i" }}</td>
-            <td style="text-align:center;">
-                <a href="{% url 'management:return_request_detail' rr.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm" style="padding:4px 10px;">نمایش</a>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+    <table class="mg-table">
+        <thead>
+            <tr>
+                <th style="width:60px;">#</th>
+                <th>سفارش</th>
+                <th style="width:150px;">مشتری</th>
+                <th>محصول</th>
+                <th style="width:120px;">دلیل</th>
+                <th style="width:130px;">مبلغ استرداد</th>
+                <th style="width:130px;">وضعیت</th>
+                <th style="width:140px;">تاریخ</th>
+                <th style="width:150px;">عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rr in items %}
+            <tr>
+                <td style="text-align:right;">{{ forloop.counter }}</td>
+                <td><strong>{{ rr.order.order_number }}</strong></td>
+                <td style="text-align:right;">{{ rr.customer.get_full_name }}</td>
+                <td style="text-align:right;">{{ rr.order_item.product_title }}</td>
+                <td style="text-align:right; font-size:0.85rem; color:#3d342e;">{{ rr.reason_label }}</td>
+                <td style="text-align:right;">{{ rr.refund_amount|intcomma }} تومان</td>
+                <td style="text-align:center;">
+                    <span class="mg-badge-pill" style="font-size:0.78rem; padding:4px 9px; {% if rr.status == 'approved' %}background:#e7f7ee;color:#15803D;border:1px solid #bce7c7;{% elif rr.status == 'rejected' %}background:#fdecea;color:#dc2626;border:1px solid #fecaca;{% elif rr.status == 'refunded' %}background:#e7f7ee;color:#0ea5e9;border:1px solid #bae6fd;{% elif rr.status == 'pending_review' %}background:#fdf3e3;color:#b45309;border:1px solid #f3d7b1;{% else %}background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;{% endif %}">{{ rr.get_status_display }}</span>
+                </td>
+                <td style="text-align:center;">{{ rr.created_at|date:"Y/m/d H:i" }}</td>
+                <td style="text-align:center;">
+                    <a href="{% url 'management:return_request_detail' rr.pk %}" class="mg-btn mg-btn-ghost mg-btn-sm" style="padding:4px 10px;">نمایش</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% else %}
 <div class="mg-empty" style="padding:36px 24px;">
     <i class="fa-regular fa-inbox"></i>

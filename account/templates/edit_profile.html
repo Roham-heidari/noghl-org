@@ -52,15 +52,7 @@
             </form>
         </div>
 </section>
-{% block extra_css %}
-<style>
-html.dark-mode .auth-card h2{ color:var(--td-text)!important; }
-html.dark-mode .form-hint{ color:var(--td-text-muted)!important; }
-html.dark-mode .modern-input label{ color:var(--td-text-body)!important; }
-html.dark-mode .modern-input .req{ color:#fca5a5!important; }
-html.dark-mode .form-actions .btn-outline{ color:var(--td-primary)!important; border-color:var(--td-primary)!important; }
-</style>
-{% endblock extra_css %}
+
 {% endblock content %}
 
 {% block extra_js %}
@@ -87,3 +79,13 @@ html.dark-mode .form-actions .btn-outline{ color:var(--td-primary)!important; bo
     }
 </script>
 {% endblock extra_js %}
+
+{% block extra_css %}
+<style>
+html.dark-mode .auth-card h2{ color:var(--td-text)!important; }
+html.dark-mode .form-hint{ color:var(--td-text-muted)!important; }
+html.dark-mode .modern-input label{ color:var(--td-text-body)!important; }
+html.dark-mode .modern-input .req{ color:#fca5a5!important; }
+html.dark-mode .form-actions .btn-outline{ color:var(--td-primary)!important; border-color:var(--td-primary)!important; }
+</style>
+{% endblock extra_css %}

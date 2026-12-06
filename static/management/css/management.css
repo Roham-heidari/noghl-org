@@ -342,7 +342,7 @@ html.dark-mode .mg-topbar {
     position: absolute;
     top: 110%;
     left: 0;
-    transform: translateX(calc(100% + 8px));
+    transform: none;
     min-width: 200px;
     background: #fff;
     border: 1px solid #e7dccf;
@@ -416,7 +416,7 @@ html.dark-mode .mg-topbar {
 /* ---------- Stat Cards (Glass) ---------- */
 .mg-stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
     gap: 18px;
     margin-bottom: 30px;
 }
@@ -666,7 +666,7 @@ html.dark-mode .mg-topbar {
 }
 .mg-form-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
     gap: 18px;
     align-items: end;
 }
@@ -699,7 +699,7 @@ html.dark-mode .mg-topbar {
 /* ---------- Image preview ---------- */
 .mg-image-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr));
     gap: 12px;
     margin-top: 14px;
 }
@@ -812,7 +812,7 @@ html.dark-mode .mg-topbar {
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
     .mg-shell { flex-direction: column; }
     .mg-sidebar {
         width: 100%;
@@ -848,12 +848,7 @@ html.dark-mode .mg-topbar {
     .mg-table th, .mg-table td { padding: 8px 10px; }
     .mg-page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
     .mg-page-header h2 { font-size: 1.25rem; }
-    .mg-table {
-        display: block;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        white-space: nowrap;
-    }
+
     .mg-table th, .mg-table td {
         white-space: nowrap;
     }
@@ -903,7 +898,7 @@ body.mg-sidebar-open {
     overflow: hidden;
     position: fixed;
     width: 100%;
-    touch-action: none;
+    overscroll-behavior: none;
 }
 
 /* ---------- Management tables horizontal scroll on mobile ---------- */
@@ -916,15 +911,12 @@ body.mg-sidebar-open {
 
 /* ---------- Management: mobile-specific enhancements ---------- */
 @media (max-width: 640px) {
-    /* Stack 2-column charts rows on mobile */
-    .mg-charts-row {
-        grid-template-columns: 1fr !important;
-    }
+
     /* User dropdown positioned to stay within viewport on mobile (RTL) */
     .mg-user-menu {
-        left: auto !important;
-        right: 0 !important;
-        transform: translateX(-10px) !important;
+        left: 0;
+        right: auto;
+        transform: none;
         min-width: 170px;
     }
     .mg-user-dropdown.open .mg-user-menu {
@@ -979,7 +971,7 @@ body.mg-sidebar-open {
 }
 
 /* Hide sidebar toggle on desktop where sidebar is always visible */
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
     .mg-sidebar-toggle { display: none; }
 }
 
@@ -1038,3 +1030,72 @@ html.dark-mode .mg-pagination span.current {
 }
 html.dark-mode ::-webkit-scrollbar-thumb { background: var(--td-border-light); }
 html.dark-mode ::-webkit-scrollbar-thumb:hover { background: var(--td-primary); }
+
+/* ---------- Shared management responsive behavior ---------- */
+.mg-shell, .mg-main, .mg-content, .mg-topbar-left, .mg-topbar-right,
+.mg-page-header, .mg-card, .mg-card-body, .mg-form-row > *, .mg-stats-grid > * { min-width: 0; }
+.mg-page-title, .mg-info-value, .mg-card-header h3 { overflow-wrap: anywhere; }
+.mg-form-group input, .mg-form-group select, .mg-form-group textarea,
+.mg-input, .mg-select { max-width: 100%; min-width: 0; }
+.mg-card-body > form > div { min-width: 0; }
+.mg-charts-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mg-canvas-wrap, .mg-sparkline { width: 100%; min-width: 0; }
+.mg-sparkline { display: block; height: 100%; }
+.mg-table-wrap > .mg-table { min-width: 100%; }
+.mg-table-wrap, .weight-variants-table-wrap { max-width: 100%; }
+.mg-topbar { height: auto; min-height: 64px; gap: 12px; padding-block: 8px; }
+.mg-topbar-left { flex: 1; }
+.mg-topbar-right { flex-shrink: 0; }
+.mg-btn { max-width: 100%; white-space: normal; }
+.mg-card-body form > div { flex-wrap: wrap; }
+.mg-sidebar-toggle, .mg-icon-btn { flex-shrink: 0; }
+.mg-sidebar-close { display: none; }
+.mg-sidebar.open > .mg-sidebar-close { display: block; }
+.mg-filter-bar form, form.mg-filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+@media (max-width: 1199px) {
+    .mg-charts-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 1023px) {
+    .mg-sidebar-close { display: block; align-self: flex-end; color: #fff; font-size: 1.75rem; width: 44px; height: 44px; flex-shrink: 0; }
+    .mg-sidebar, .mg-sidebar.collapsed, .mg-sidebar.collapsed.open {
+        width: min(300px, calc(100vw - 48px));
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+        z-index: 150;
+        visibility: hidden;
+    }
+    .mg-sidebar.open { visibility: visible; }
+    .mg-nav { min-height: 0; overscroll-behavior: contain; }
+    .mg-stats-grid { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+    .mg-user-name { max-width: 10rem; overflow-wrap: anywhere; }
+    .table-scroll > .mg-table { width: max-content; min-width: 100%; }
+    .mg-table th, .mg-table td { white-space: nowrap; overflow-wrap: normal; }
+    .mg-image-item .mg-img-remove { opacity: 1; }
+    .mg-form-group input, .mg-form-group select, .mg-form-group textarea,
+    .mg-input, .mg-select { min-height: 44px; }
+    .mg-form-group input:not([type=checkbox]):not([type=radio]),
+    .mg-form-group select, .mg-form-group textarea { font-size: 1rem; }
+    .mg-btn, .mg-user-btn, .mg-pagination a, .mg-pagination span { min-height: 44px; }
+    .mg-icon-btn, .mg-sidebar-toggle { min-width: 44px; min-height: 44px; }
+    .mg-pagination a, .mg-pagination span { min-width: 44px; }
+}
+
+@media (max-width: 640px) {
+    .mg-topbar { flex-wrap: wrap; }
+    .mg-topbar-left { flex-basis: 100%; gap: 10px; }
+    .mg-page-title { font-size: 1.1rem; line-height: 1.5; }
+    .mg-topbar-right { margin-inline-start: auto; gap: 8px; }
+    .mg-filter-bar form, form.mg-filter-bar { align-items: stretch; }
+    .mg-filter-bar input, .mg-filter-bar select { max-width: 100%; flex: 0 1 auto; min-width: 0; min-height: 44px; }
+    .mg-filter-bar form > .mg-btn { flex: 0 1 auto; }
+    .mg-card-header { padding: 16px; }
+    .mg-breadcrumb-list { flex-wrap: wrap; }
+    .mg-image-item .mg-img-remove { width: 44px; height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mg-sidebar, .mg-sidebar-overlay { transition: none; }
+}

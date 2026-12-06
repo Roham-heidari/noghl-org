@@ -48,26 +48,28 @@
             <!-- Order items -->
             <div class="order-items-card">
                 <h3>محصولات سفارش</h3>
-                <table class="orders-table">
-                    <thead>
-                        <tr>
-                            <th style="width:35%;">محصول</th>
-                            <th style="width:20%; text-align:center;">قیمت واحد</th>
-                            <th style="width:15%; text-align:center;">تعداد</th>
-                            <th style="width:20%; text-align:center;">جمع</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in order.items.all %}
-                        <tr>
-                            <td>{{ item.product_title }}{% if item.weight_variant %} <span style="font-size:0.8rem;color:#7a6f6d;">(وزن {{ item.weight_variant.weight_grams|persian_number }} گرم)</span>{% endif %}</td>
-                            <td style="text-align:center;">{{ item.unit_price|persian_number }} تومان</td>
-                            <td style="text-align:center;">{{ item.quantity|persian_number }}</td>
-                            <td style="text-align:center; font-weight:700;">{{ item.line_total|persian_number }} تومان</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th style="width:35%;">محصول</th>
+                                <th style="width:20%; text-align:center;">قیمت واحد</th>
+                                <th style="width:15%; text-align:center;">تعداد</th>
+                                <th style="width:20%; text-align:center;">جمع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.items.all %}
+                            <tr>
+                                <td>{{ item.product_title }}{% if item.weight_variant %} <span style="font-size:0.8rem;color:#7a6f6d;">(وزن {{ item.weight_variant.weight_grams|persian_number }} گرم)</span>{% endif %}</td>
+                                <td style="text-align:center;">{{ item.unit_price|persian_number }} تومان</td>
+                                <td style="text-align:center;">{{ item.quantity|persian_number }}</td>
+                                <td style="text-align:center; font-weight:700;">{{ item.line_total|persian_number }} تومان</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Product Reviews (only for delivered orders) -->
@@ -153,7 +155,11 @@
     </div>
 </section>
 
-    {% block extra_js %}
+
+
+{% endblock content %}
+
+{% block extra_js %}
     <script>
         document.querySelectorAll('.star-rating').forEach(container => {
             const stars = container.querySelectorAll('.star');
@@ -170,6 +176,7 @@
         });
     </script>
     {% endblock extra_js %}
+
 {% block extra_css %}
 <style>
 /* Dark mode overrides for order review/comment section */
@@ -201,4 +208,3 @@ html.dark-mode .order-date{ color:var(--td-text-muted)!important; }
 html.dark-mode .review-item textarea{ color:#f3f4f6!important; }
 </style>
 {% endblock extra_css %}
-{% endblock content %}

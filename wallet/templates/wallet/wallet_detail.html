@@ -32,31 +32,33 @@
         <div class="reveal">
             <h3 class="section-title-sm">تراکنش‌های اخیر</h3>
             {% if transactions %}
-            <table class="orders-table wallet-transactions">
-                <thead>
-                    <tr>
-                        <th>نوع تراکنش</th>
-                        <th style="text-align:center;">مبلغ</th>
-                        <th style="text-align:center;">موجودی بعد از تراکنش</th>
-                        <th style="text-align:center;">وضعیت</th>
-                        <th>تاریخ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for tx in transactions %}
-                    <tr>
-                        <td>
-                            <span class="tx-type tx-{{ tx.type }}">{{ tx.get_type_display }}</span>
-                            {% if tx.related_order %}<br><span style="font-size:0.8rem;color:#7a6f66;"> سفارش {{ tx.related_order.order_number }}</span>{% endif %}
-                        </td>
-                        <td style="text-align:center;"><span class="tx-amount {{ tx.type }}">{{ tx.amount|persian_number }}</span> تومان</td>
-                        <td style="text-align:center;">{{ tx.balance_after|persian_number }} تومان</td>
-                        <td style="text-align:center;"><span class="status-badge status-{{ tx.status }}">{{ tx.get_status_display }}</span></td>
-                        <td>{{ tx.created_at|persian_date_long }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-scroll" role="region" aria-label="جدول قابل پیمایش" tabindex="0">
+                <table class="orders-table wallet-transactions">
+                    <thead>
+                        <tr>
+                            <th>نوع تراکنش</th>
+                            <th style="text-align:center;">مبلغ</th>
+                            <th style="text-align:center;">موجودی بعد از تراکنش</th>
+                            <th style="text-align:center;">وضعیت</th>
+                            <th>تاریخ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td>
+                                <span class="tx-type tx-{{ tx.type }}">{{ tx.get_type_display }}</span>
+                                {% if tx.related_order %}<br><span style="font-size:0.8rem;color:#7a6f66;"> سفارش {{ tx.related_order.order_number }}</span>{% endif %}
+                            </td>
+                            <td style="text-align:center;"><span class="tx-amount {{ tx.type }}">{{ tx.amount|persian_number }}</span> تومان</td>
+                            <td style="text-align:center;">{{ tx.balance_after|persian_number }} تومان</td>
+                            <td style="text-align:center;"><span class="status-badge status-{{ tx.status }}">{{ tx.get_status_display }}</span></td>
+                            <td>{{ tx.created_at|persian_date_long }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% else %}
             <p class="empty-msg">هنوز تراکنشی ثبت نشده است.</p>
             {% endif %}
@@ -64,6 +66,9 @@
 
     </div>
 </section>
+
+
+{% endblock content %}
 
 {% block extra_css %}
 <style>
@@ -111,4 +116,3 @@ html.dark-mode .empty-msg{ color:var(--td-text-muted)!important; }
 html.dark-mode .section-title-sm{ color:var(--td-text)!important; }
 </style>
 {% endblock extra_css %}
-{% endblock content %}
