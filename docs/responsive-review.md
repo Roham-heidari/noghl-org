@@ -27,8 +27,9 @@ redraw after resizing. Reduced-motion users retain visible page content.
 
 Removed duplicated template script execution and duplicate management script/theme
 handlers. Corrected chart JSON markup so charts initialize successfully. The
-product weight selector now uses an existing light brand color for readable text
-against its existing dark background.
+product weight selector and selected-weight hint now use an existing light brand
+color for readable text against their existing dark background. The contact
+consent checkbox has a 24px touch target and a clickable label.
 
 ## Sizing approach
 
@@ -59,17 +60,22 @@ Checked each fixture in headless Chrome at:
 | 1440 | 900 |
 | 1920 | 1080 |
 
-The final full pass found no page overflow, measured clipped controls/headings,
-or JavaScript exceptions. Screenshots at 320, 768, and 1440px were reviewed.
+The final fixture pass (**468 viewport renders**, 52 routes × 9 widths) and a
+**371-check real-database pass** found no page overflow, measured clipped
+controls/headings, broken images, bad status codes, or JavaScript exceptions.
+Screenshots at 320, 375, 390, 768, 1024, 1280, 1440, and 1920px were reviewed.
 Targeted follow-up checks cover the final order/table readability refinement.
 
 **98 browser interaction checks passed**, including extra breakpoint checks at
 767, 1023, and 2560px, drawer open/close, scroll restoration, dropdown placement,
-theme toggling, chart sizing, product quantity/weight selection, image lightbox,
-weight-variant rows, and cart-table scrolling.
+theme toggling, chart sizing, product quantity/weight selection, gallery
+open/close, weight-variant rows, and cart-table scrolling. **69 additional
+targeted checks** covered search results at seven widths, mobile search
+suggestions, the fullscreen gallery at 320–1440px, dark mode on storefront and
+management screens, the enlarged contact consent target, and weight-hint contrast.
 
 - Django system checks: passed.
-- Existing Django test suite: 16/16 passed with `DJANGO_DEBUG=true`.
+- Existing Django test suite: 71/71 passed with `DJANGO_DEBUG=true`.
 - Management JavaScript syntax check: passed.
 - Static asset collection into an isolated audit directory: passed.
 - Git whitespace checks: passed.
