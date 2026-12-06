@@ -51,28 +51,9 @@
         {% endif %}
 
         {% if products %}
-        <div class="search-product-grid">
+        <div class="product-grid">
             {% for product in products %}
-            <a class="search-result-card" href="{{ product.get_absolute_url }}">
-                <div class="search-result-image">
-                    {% if product.image %}
-                    <img src="{{ product.image.url }}" alt="{{ product.title }}" loading="lazy" width="400" height="360">
-                    {% elif product.images.all %}
-                    <img src="{{ product.images.all.0.image.url }}" alt="{{ product.title }}" loading="lazy" width="400" height="360">
-                    {% else %}
-                    <span class="search-result-no-image">تاتلی دانه</span>
-                    {% endif %}
-                </div>
-                <div class="search-result-info">
-                    <span class="search-result-category">{{ product.category.title }}</span>
-                    <h3>{{ product.title }}</h3>
-                    <p class="search-result-description">{{ product.short_description|truncatechars:85 }}</p>
-                    <div class="search-result-bottom">
-                        <span class="search-result-price">{{ product.unit_price|persian_number }} <span>تومان</span>{% if product.has_discount %}<del>{{ product.price|persian_number }}</del>{% endif %}</span>
-                        <span class="search-result-stock {% if not product.is_in_stock %}is-unavailable{% endif %}">{% if product.is_in_stock %}موجود{% else %}ناموجود{% endif %}</span>
-                    </div>
-                </div>
-            </a>
+            {% include 'shop/includes/product_card.html' with product=product %}
             {% endfor %}
         </div>
         {% if page_obj.has_other_pages %}

@@ -134,6 +134,56 @@ class FeatureIntentSearchTests(TestCase):
             with self.subTest(query=query):
                 self.assertNotIn(english.pk, self.matches(query))
 
+    def test_uncertain_generic_features_are_not_confirmed_attributes(self):
+        for index, (query, description) in enumerate((
+            ('organic', 'This product may be organic'),
+            ('organic', 'This might be an organic product'),
+            ('vegan', 'This product could be organic and vegan'),
+            ('ارگانیک', 'ممکن است ارگانیک باشد'),
+            ('ارگانیک', 'شاید ارگانیک باشد'),
+            ('وگان', 'احتمال دارد ارگانیک، وگان باشد'),
+        )):
+            with self.subTest(description=description):
+                product = self.product('محصول آزمایشی', f'uncertain-attribute-{index}', description)
+                self.assertNotIn(product.pk, self.matches(query))
+        confirmed = self.product('Organic sweet', 'confirmed-organic', 'May be suitable for gifting')
+        separate = self.product('Special sweet', 'separate-organic', 'May be vegan. Organic ingredients')
+        self.assertTrue({confirmed.pk, separate.pk} <= self.matches('organic'))
+
+    def test_persian_uncertainty_does_not_establish_ingredient_presence(self):
+        for index, prefix in enumerate(('شاید حاوی', 'احتمال دارد حاوی', 'ممکن است دارای')):
+            product = self.product('محصول احتمالی', f'possible-ingredient-{index}', f'{prefix} بادام، شکر باشد')
+            for query in ('بادام', 'حاوی بادام', 'شکر', 'حاوی شکر'):
+                with self.subTest(prefix=prefix, query=query):
+                    self.assertNotIn(product.pk, self.matches(query))
+
+    def test_comma_and_or_absence_lists_apply_to_each_ingredient(self):
+        for index, description in enumerate((
+            'بدون بادام، شکر و شیر', 'فاقد بادام، شکر، یا شیر',
+            'No almond, sugar or milk', 'Without almond, sugar, and milk',
+        )):
+            product = self.product('محصول فاقد مواد', f'absent-list-{index}', description)
+            words = ('بادام', 'شکر', 'شیر') if index < 2 else ('almond', 'sugar', 'milk')
+            for word in words:
+                with self.subTest(description=description, word=word):
+                    self.assertNotIn(product.pk, self.matches(word))
+                    self.assertIn(product.pk, self.matches(f'without {word}'))
+        separate = self.product('Separate ingredients', 'separate-absence', 'No almond. Contains sugar')
+        self.assertIn(separate.pk, self.matches('contains sugar'))
+        self.assertNotIn(separate.pk, self.matches('without sugar'))
+
+    def test_uncertain_comma_lists_do_not_establish_presence_or_absence(self):
+        for index, description in enumerate((
+            'May contain almond, sugar or milk', 'May be almond, sugar and milk free',
+            'ممکن است حاوی بادام، شکر و شیر باشد', 'ممکن است بدون بادام، شکر و شیر باشد',
+        )):
+            product = self.product('محصول نامشخص', f'uncertain-comma-{index}', description)
+            words = ('almond', 'sugar', 'milk') if index < 2 else ('بادام', 'شکر', 'شیر')
+            for word in words:
+                with self.subTest(description=description, word=word):
+                    self.assertNotIn(product.pk, self.matches(word))
+                    self.assertNotIn(product.pk, self.matches(f'without {word}'))
+
     def test_uncertain_absence_is_not_confirmed_absence(self):
         persian = self.product('نقل احتمال', 'uncertain-free-fa', 'ممکن است بدون شکر باشد')
         english = self.product('Possible free claim', 'uncertain-free-en', 'This product may be sugar-free')
@@ -218,6 +268,34 @@ class FeatureIntentSearchTests(TestCase):
             with self.subTest(query=query):
                 self.assertFalse(self.matches(query))
 
+    def test_decimal_weights_match_recorded_grams_without_splitting_the_number(self):
+        exact = self.product('نقل وزنی', 'decimal-weight', 'بدون شکر', weight=500)
+        decoy = self.product('نقل شماره ۰', 'decimal-weight-decoy', 'بدون شکر', weight=5000)
+        for query in ('نقل 0.5kg', 'نقل ۰٫۵ کیلوگرم', 'نقل 500.0g'):
+            with self.subTest(query=query):
+                self.assertIn(exact.pk, self.matches(query))
+                self.assertNotIn(decoy.pk, self.matches(query))
+        for query in ('نقل 0.5g', 'نقل 0.0001kg', 'نقل 0.50000000000000000000000000001kg'):
+            with self.subTest(query=query):
+                self.assertFalse(self.matches(query))
+
+    def test_uncertain_and_excluded_features_are_filtered_on_every_public_route(self):
+        exact = self.product('Special sweet', 'public-organic', 'Organic ingredients. No almond, sugar or milk')
+        self.product('Uncertain sweet', 'public-uncertain-organic', 'May be organic. No sugar')
+        self.product('Sugar sweet', 'public-sugar-organic', 'Organic ingredients. Contains sugar')
+        query = 'organic without sugar'
+        for route, kwargs in (
+            ('shop:search', {}), ('shop:product_list', {}),
+            ('shop:category_detail', {'slug': self.category.slug}),
+        ):
+            for sort in ('relevance', 'price_asc', 'price_desc', '-created_at'):
+                with self.subTest(route=route, sort=sort):
+                    response = self.client.get(reverse(route, kwargs=kwargs), {'q': query, 'sort': sort})
+                    self.assertEqual({item.pk for item in response.context['products']}, {exact.pk})
+        suggestions = self.client.get(reverse('shop:search_suggest'), {'q': query}).json()
+        self.assertEqual(suggestions['total'], 1)
+        self.assertEqual([item['url'] for item in suggestions['products']], [exact.get_absolute_url()])
+
     def test_oversized_queries_never_drop_the_final_requirement_on_public_routes(self):
         query = 'بادام ' + (' ' * 100) + 'پسته'
         self.assertFalse(self.matches(query))
@@ -288,3 +366,91 @@ class FeatureIntentSearchTests(TestCase):
             products = Product.objects.search('بادام بدون شکر')
         with self.assertNumQueries(1):
             self.assertEqual(set(products.values_list('pk', flat=True)), {self.almond_free.pk})
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class SingleLetterSearchTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.category = Category.objects.create(title='نقل', slug='plain-letter')
+        cls.letter_category = Category.objects.create(title='زعفران', slug='saffron-letter')
+        cls.starts = cls.product('زعفران', 'letter-start')
+        cls.title_match = cls.product('نقل زعفران', 'letter-title')
+        cls.short_match = cls.product('حلوا', 'letter-short', short_description='مزه')
+        cls.description_match = cls.product('گلاب', 'letter-description', description='با عطر زعفران')
+        cls.category_match = cls.product('باسلوق', 'letter-category', category=cls.letter_category)
+        cls.negated_text = cls.product('نقل ساده', 'letter-negated', description='بدون زعفران')
+        cls.decoy = cls.product('نقل ساده', 'letter-nonmatch')
+        cls.expected = {
+            cls.starts.pk, cls.title_match.pk, cls.short_match.pk,
+            cls.description_match.pk, cls.category_match.pk, cls.negated_text.pk,
+        }
+
+    @classmethod
+    def product(cls, title, slug, **kwargs):
+        values = dict(category=cls.category, description='خالص', price=10000, stock=2)
+        values.update(kwargs)
+        return Product.objects.create(title=title, slug=slug, **values)
+
+    def matches(self, query):
+        return set(Product.objects.search(query).values_list('pk', flat=True))
+
+    def test_single_letter_matches_inside_each_catalog_text_field_only(self):
+        self.assertEqual(self.matches('ز'), self.expected)
+        self.assertNotIn(self.decoy.pk, self.matches('ز'))
+
+    def test_single_letter_normalizes_arabic_persian_letters_and_diacritics(self):
+        for index, (titles, queries) in enumerate((
+            (('کاکائو', 'كِاكائو'), ('ک', 'ك', ' كِ ')),
+            (('سینی', 'سِيني'), ('ی', 'ي', 'ى', ' یِ ')),
+        )):
+            expected = set()
+            category_urls = set()
+            for variant, title in enumerate(titles):
+                expected.add(self.product(title, f'letter-normalized-{index}-{variant}').pk)
+                category = Category.objects.create(title=title, slug=f'letter-category-{index}-{variant}')
+                category_urls.add(category.get_absolute_url())
+            for query in queries:
+                with self.subTest(query=query):
+                    self.assertEqual(self.matches(query), expected)
+                    suggestions = self.client.get(reverse('shop:search_suggest'), {'q': query}).json()
+                    self.assertEqual({item['url'] for item in suggestions['categories']}, category_urls)
+
+    def test_only_a_lone_letter_uses_substring_matching(self):
+        self.product('بسته ۵۰۰', 'letter-number-decoy')
+        for query in ('"ز"', 'ز!', 'ز ز', 'زعف', '۵', 'بدون ز'):
+            with self.subTest(query=query):
+                self.assertFalse(self.matches(query))
+
+    def test_lone_connector_letter_is_literal(self):
+        self.assertEqual(self.matches('و'), {
+            self.short_match.pk, self.category_match.pk, self.negated_text.pk,
+        })
+
+    def test_single_letter_is_consistent_on_public_routes_and_suggestions(self):
+        self.product('زعفران', 'inactive-letter', is_active=False)
+        hidden_category = Category.objects.create(title='زعفران', slug='hidden-letter', is_active=False)
+        self.product('زعفران', 'hidden-category-letter', category=hidden_category)
+        for route, kwargs, expected in (
+            ('shop:search', {}, self.expected),
+            ('shop:product_list', {}, self.expected),
+            ('shop:category_detail', {'slug': self.category.slug}, self.expected - {self.category_match.pk}),
+        ):
+            for sort in ('relevance', 'price_asc', 'price_desc', '-created_at'):
+                with self.subTest(route=route, sort=sort):
+                    response = self.client.get(reverse(route, kwargs=kwargs), {'q': 'ز', 'sort': sort})
+                    self.assertEqual({item.pk for item in response.context['products']}, expected)
+                    self.assertEqual(response.context['query_error'], '')
+        suggestions = self.client.get(reverse('shop:search_suggest'), {'q': 'ز'}).json()
+        self.assertEqual(suggestions['total'], len(self.expected))
+        expected_urls = {product.get_absolute_url() for product in Product.objects.filter(pk__in=self.expected)}
+        self.assertEqual({item['url'] for item in suggestions['products']}, expected_urls)
+        self.assertEqual(suggestions['categories'], [{
+            'title': self.letter_category.title, 'url': self.letter_category.get_absolute_url(),
+        }])
+        self.assertEqual(suggestions['query_error'], '')
+
+    def test_single_letter_ranks_title_and_title_prefix_matches_first(self):
+        products = list(Product.objects.search('ز'))
+        self.assertEqual(products[:2], [self.starts, self.title_match])
+        self.assertLess(products.index(self.title_match), products.index(self.description_match))

@@ -149,23 +149,6 @@ html.dark-mode .search-form .search-input {
 .search-chip > span { font-size: 12px; color: var(--td-text-muted); }
 .search-chip:hover, .search-chip.is-active { background: var(--td-primary); color: var(--td-bg-card); }
 .search-chip:hover > span, .search-chip.is-active > span { color: inherit; }
-.search-product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 24px; }
-.search-result-card { display: flex; flex-direction: column; min-width: 0; border-radius: 14px; color: var(--td-text); }
-.search-result-image { aspect-ratio: 1.12; overflow: hidden; border-radius: 14px; background: var(--td-bg-soft); }
-.search-result-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 250ms ease; }
-.search-result-card:hover .search-result-image img { transform: scale(1.035); }
-.search-result-no-image { display: grid; place-content: center; height: 100%; color: var(--td-text-muted); font-size: 24px; }
-.search-result-info { display: flex; flex-direction: column; flex: 1; padding: 16px 2px 4px; }
-.search-result-category { font-size: 12px; color: var(--td-text-muted); }
-.search-result-info h3 { margin: 6px 0; font-size: 18px; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
-.search-result-card:hover h3 { color: var(--td-primary); }
-.search-result-description { margin-bottom: 18px; font-size: 14px; line-height: 1.85; color: var(--td-text-body); overflow-wrap: anywhere; }
-.search-result-bottom { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.search-result-price { font-size: 17px; font-weight: 700; }
-.search-result-price > span { font-size: 12px; font-weight: 400; }
-.search-result-price del { display: block; font-size: 12px; font-weight: 400; color: var(--td-text-muted); }
-.search-result-stock { margin-top: 4px; font-size: 12px; color: var(--td-primary); }
-.search-result-stock.is-unavailable { color: var(--td-text-muted); }
 .search-pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 20px; margin-top: 40px; font-size: 14px; }
 .search-pagination a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; background: var(--td-bg-soft); border-radius: 999px; color: var(--td-primary); }
 .search-empty-state { max-width: 600px; margin: 12px auto 24px; padding-block: 20px; text-align: center; }
@@ -181,9 +164,6 @@ html.dark-mode .search-form .search-input {
 @media (min-width: 768px) and (max-width: 1199px) {
     .search-form--inline { width: 235px; }
     .search-form--inline .search-panel { width: 400px; }
-}
-@media (max-width: 1023px) {
-    .search-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; }
 }
 @media (max-width: 767px) {
     .search-form--inline { display: none; }
@@ -207,13 +187,6 @@ html.dark-mode .search-form .search-input {
     .search-results-toolbar { gap: 14px; margin-bottom: 18px; }
     .search-chips { gap: 8px; margin-bottom: 22px; }
     .search-chip { padding: 8px 14px; gap: 10px; font-size: 13px; }
-    .search-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
-    .search-result-info { padding-top: 12px; }
-    .search-result-info h3 { font-size: 16px; }
-    .search-result-description { display: none; }
-    .search-result-bottom { margin-top: 10px; }
-    .search-result-price { font-size: 15px; }
-    .search-result-stock { font-size: 11px; }
     .search-empty-state h2 { font-size: 21px; }
 }
 @media (max-width: 374px) {

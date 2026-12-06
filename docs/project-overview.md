@@ -65,7 +65,15 @@ descriptions and category titles. The current data model has no tags field.
 Explicit ingredient requests require recorded ingredient evidence; absence needs
 an explicit absence statement. Uncertain or contradictory claims are excluded.
 Weights match the stored product weight or a recorded weight variant, not a
-number mentioned in promotional text. Title matches rank first.
+number mentioned in promotional text. Decimal kilogram requests such as `0.5kg`
+and `۰٫۵ کیلوگرم` match exactly 500 recorded grams; fractions smaller than one
+gram are rejected. Title matches rank first. A lone letter keeps the existing
+literal catalog-text matching behavior; longer requests use complete words.
+
+Feature matching also handles short comma/conjunction ingredient exclusion
+lists and uncertain attributes such as `may be organic` or `شاید حاوی بادام`.
+An uncertain mention alone cannot establish the requested feature, and list
+separators do not carry a negative assertion across sentence punctuation.
 
 Queries exceeding 100 characters/eight criteria, incomplete operators, and broken
 quotes return no matches instead of silently dropping requirements. The views
@@ -106,8 +114,11 @@ removed from navigation.
 
 Customers can use thumbnails, previous/next controls, arrow/Home/End keys, touch
 swipes, and mouse dragging. The thumbnail strip also scrolls/drags when needed.
-A native dialog provides enlarged viewing, zoom, bounded pointer or keyboard
-panning, reset, Escape closing, focus containment/restoration, and scroll locking.
+A native dialog provides enlarged viewing, button or two-finger pinch zoom,
+bounded pointer or keyboard panning, reset, Escape closing, focus
+containment/restoration, and scroll locking. Pinching preserves the detail under
+the fingers, continues into one-finger panning, and never changes slides when a
+finger lifts. Reset, navigation, and closing clear active pointer gestures.
 Reduced motion, single-image/empty/broken-image states, and multiple independent
 gallery instances are handled. Without JavaScript or native dialog support,
 image links still open the originals. Existing weight selection, price, cart,
@@ -129,20 +140,23 @@ the search implementation.
 
 Verified on December 6, 2026:
 
-- All **59 Django tests pass**, including 43 search regressions, using an isolated
+- All **71 Django tests pass**, including 55 search regressions, using an isolated
   SQLite test database. The existing application database and uploaded media were
   not changed.
-- **141 search browser checks pass** in headless Edge at 320, 390, 768, 1024 and 1440
-  pixels. Coverage includes suggestions, matching-word highlighting, recent
-  history and storage failures, keyboard selection, dismissal, request races,
-  IME, native GET submission, category/sort parameters, pagination, and shortcuts.
+- **15 targeted search browser checks pass** in headless Edge at 390, 768 and
+  1440 pixels. They verify feature results, agreement between result cards and
+  API suggestions, live dropdown suggestions, viewport fit, and acceptance of
+  combined feature requests. The Django regressions cover criteria, sorting,
+  category scope, and consistency across all public search routes.
 - **245 gallery browser checks pass** across the same five widths, covering
   centered geometry, swipe/drag/thumbnail/keyboard navigation, zoom and panning,
   focus and scroll restoration, rapid image changes, missing/broken images,
   independent instances, reduced motion, and native-link fallbacks.
-- Light/dark screenshots were reviewed at phone, tablet, and desktop sizes.
-  Search submission and results were checked with page JavaScript disabled.
-  No browser JavaScript exceptions were observed.
+- **11 additional native touch checks pass** for pinch zoom, bounds, panning
+  after a pinch, and cancellation on phone/tablet viewports.
+- Light/dark gallery screenshots and search dropdown screenshots were reviewed
+  at phone, tablet, and desktop sizes. Gallery checks include native link
+  fallbacks, and no gallery browser JavaScript exceptions were observed.
 - Django system checks, JavaScript syntax, search source design lint, static asset
   collection into an isolated directory, migration drift, and Git whitespace
   checks pass. No migration is needed.
@@ -157,7 +171,11 @@ PostgreSQL execution remain outside this local verification.
 
 Local screenshots and check reports live in the ignored
 `.taste-skill/search-refresh-before/`, `.taste-skill/search-refresh-final/`, and
-`.taste-skill/feature-gallery/` directories. Gallery edge cases use an isolated
+`.taste-skill/feature-gallery/` directories. The latest targeted search check
+report is `.taste-skill/intent-smoke/checks.json`; the latest gallery reports
+are `refresh-checks.json` and `pinch-checks.json` in the gallery directory.
+Earlier search-refresh reports retain the broader historical checks.
+Gallery edge cases use an isolated
 in-memory catalog; the storefront QA server opens the existing SQLite database
 in read-only mode. Images are existing project assets; no stock or generated
 imagery was added. Physical-device testing and PostgreSQL execution are still

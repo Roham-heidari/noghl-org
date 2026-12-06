@@ -53,6 +53,7 @@
         let panY = 0;
         let suppressMainClick = false;
         let suppressThumbClick = false;
+        let cancelZoomGesture = () => {};
 
         function watchImage(image, surface, feedback) {
             if (!image || !surface || !feedback) return;
@@ -97,10 +98,11 @@
             resetButton.disabled = scale === 1 && panX === 0 && panY === 0;
             zoomHint.textContent = scale > 1
                 ? 'برای دیدن جزئیات، تصویر را بکشید یا از کلیدهای جهت استفاده کنید.'
-                : 'برای بزرگنمایی از دکمه بالا یا دو بار کلیک استفاده کنید.';
+                : 'برای بزرگنمایی، دو انگشت را از هم دور کنید یا از دکمه بالا استفاده کنید.';
         }
 
         function resetZoom() {
+            cancelZoomGesture();
             scale = 1;
             panX = 0;
             panY = 0;
@@ -311,10 +313,11 @@
                     applyZoom();
                 } else keyboard(event);
             });
-            zoomButton.addEventListener('click', () => { scale = scale > 1 ? 1 : 2; panX = 0; panY = 0; applyZoom(); });
+            zoomButton.addEventListener('click', () => { cancelZoomGesture(); scale = scale > 1 ? 1 : 2; panX = 0; panY = 0; applyZoom(); });
             resetButton.addEventListener('click', resetZoom);
             zoomStage.addEventListener('dblclick', (event) => {
                 event.preventDefault();
+                cancelZoomGesture();
                 scale = scale > 1 ? 1 : 2;
                 panX = 0;
                 panY = 0;
@@ -326,14 +329,62 @@
                 if (scale < 1.03) { scale = 1; panX = 0; panY = 0; }
                 applyZoom();
             }, { passive: false });
+            const pointers = new Map();
             let pan;
+            let pinch;
+            cancelZoomGesture = () => {
+                const captured = [...pointers.keys()];
+                pointers.clear();
+                pan = null;
+                pinch = null;
+                zoomStage.classList.remove('is-panning');
+                captured.forEach((id) => {
+                    if (zoomStage.hasPointerCapture(id)) zoomStage.releasePointerCapture(id);
+                });
+            };
+            function beginPan(point, swipe = true) {
+                pan = { ...point, offsetX: panX, offsetY: panY, dx: 0, dy: 0, swipe };
+                zoomStage.classList.toggle('is-panning', scale > 1);
+            }
+            function pinchPosition() {
+                const [first, second] = [...pointers.values()];
+                const box = zoomStage.getBoundingClientRect();
+                return {
+                    distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+                    x: (first.x + second.x) / 2 - box.left - box.width / 2,
+                    y: (first.y + second.y) / 2 - box.top - box.height / 2,
+                };
+            }
+            function beginPinch() {
+                const position = pinchPosition();
+                pinch = {
+                    distance: position.distance, scale,
+                    // Keep the detail between the fingers under the gesture's midpoint.
+                    x: (position.x - panX) / scale,
+                    y: (position.y - panY) / scale,
+                };
+                pan = null;
+                zoomStage.classList.add('is-panning');
+            }
             zoomStage.addEventListener('pointerdown', (event) => {
-                if (event.button !== 0 || !event.isPrimary) return;
-                pan = { id: event.pointerId, x: event.clientX, y: event.clientY, offsetX: panX, offsetY: panY, dx: 0, dy: 0 };
+                if (event.button !== 0) return;
+                const point = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                pointers.set(event.pointerId, point);
                 zoomStage.setPointerCapture(event.pointerId);
-                if (scale > 1) zoomStage.classList.add('is-panning');
+                if (pointers.size > 1) beginPinch();
+                else beginPan(point);
             });
             zoomStage.addEventListener('pointermove', (event) => {
+                if (!pointers.has(event.pointerId)) return;
+                pointers.set(event.pointerId, { id: event.pointerId, x: event.clientX, y: event.clientY });
+                if (pinch && pointers.size > 1) {
+                    const position = pinchPosition();
+                    scale = clamp(pinch.scale * position.distance / pinch.distance, 1, 4);
+                    panX = position.x - pinch.x * scale;
+                    panY = position.y - pinch.y * scale;
+                    applyZoom();
+                    return;
+                }
                 if (!pan || pan.id !== event.pointerId) return;
                 pan.dx = event.clientX - pan.x;
                 pan.dy = event.clientY - pan.y;
@@ -343,22 +394,28 @@
                 applyZoom();
             });
             function endPan(event) {
-                if (!pan || pan.id !== event.pointerId) return;
+                if (!pointers.has(event.pointerId)) return;
+                pointers.delete(event.pointerId);
+                // Lifting one finger after a pinch continues panning, never a slide swipe.
+                if (pinch) {
+                    if (pointers.size > 1) beginPinch();
+                    else {
+                        pinch = null;
+                        if (pointers.size) beginPan([...pointers.values()][0], false);
+                        else zoomStage.classList.remove('is-panning');
+                    }
+                    return;
+                }
                 const finished = pan;
                 pan = null;
                 zoomStage.classList.remove('is-panning');
-                if (event.type !== 'pointercancel' && scale === 1 && Math.abs(finished.dx) > 55 && Math.abs(finished.dx) > Math.abs(finished.dy) * 1.2) {
+                if (finished?.swipe && event.type === 'pointerup' && scale === 1 && Math.abs(finished.dx) > 55 && Math.abs(finished.dx) > Math.abs(finished.dy) * 1.2) {
                     goTo(index + (finished.dx < 0 ? 1 : -1), finished.dx < 0 ? 1 : -1);
                 }
             }
             zoomStage.addEventListener('pointerup', endPan);
             zoomStage.addEventListener('pointercancel', endPan);
-            zoomStage.addEventListener('lostpointercapture', (event) => {
-                if (pan?.id === event.pointerId) {
-                    pan = null;
-                    zoomStage.classList.remove('is-panning');
-                }
-            });
+            zoomStage.addEventListener('lostpointercapture', endPan);
             zoomImage.addEventListener('load', applyZoom);
             zoomStage.addEventListener('dragstart', (event) => event.preventDefault());
         }

@@ -6,7 +6,7 @@
 {% block title %}{{ product.title }} - تاتلی دانه{% endblock title %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'product-gallery.css' %}">
+<link rel="stylesheet" href="{% static 'product-gallery.css' %}?v=20261206-gallery-2">
 {% endblock extra_css %}
 
 {% block content %}
@@ -190,7 +190,7 @@
 {% endblock content %}
 
 {% block extra_js %}
-<script src="{% static 'js/product-gallery.js' %}" defer></script>
+<script src="{% static 'js/product-gallery.js' %}?v=20261206-gallery-2" defer></script>
 <script>
     /* ---------- Quantity selector ---------- */
     const minusBtn = document.getElementById('minusBtn');

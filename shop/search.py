@@ -1,7 +1,8 @@
 """Conservative catalog search over recorded text, not inferred dietary metadata.
 
-Every parsed criterion is required. Bare words use word boundaries, quoted phrases
-stay adjacent in one field, and absence requires an explicit absence statement.
+Every parsed criterion is required. A lone letter matches inside catalog text;
+longer queries use word boundaries, quoted phrases stay adjacent in one field,
+and absence requires an explicit absence statement.
 Contradictory/uncertain mentions are not evidence that a feature is present. This
 cannot certify ingredients, allergens or claims missing from catalog records.
 
@@ -10,6 +11,7 @@ the equivalent of PostgreSQL's translate/regexp_replace, not Python catalog scan
 """
 import re
 from dataclasses import dataclass
+from decimal import Decimal, localcontext
 
 from django.db.models import F, Func, Q, TextField, Value
 from django.db.models.lookups import IRegex
@@ -17,11 +19,11 @@ from django.db.models.lookups import IRegex
 
 MAX_SEARCH_LENGTH = 100
 MAX_SEARCH_TERMS = 8
-_FROM = 'يىك\u200c\u00a0' + '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'
-_TO = 'ییک  ' + '01234567890123456789'
+_FROM = 'يىك\u200c\u00a0٫' + '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'
+_TO = 'ییک  .' + '01234567890123456789'
 _TRANSLATION = str.maketrans(_FROM, _TO)
 _MARKS = '[\u064b-\u065f\u0670\u0640]'
-_TOKEN = re.compile(r'"[^"]*"|«[^»]*»|“[^”]*”|[\w]+|["«»“”]')
+_TOKEN = re.compile(r'"[^"]*"|«[^»]*»|“[^”]*”|\d+\.\d+(?:[^\W\d_]+)?|[\w]+|["«»“”]')
 _SPACE = r'\s+'
 _NO_MATCH = Q(pk__in=[])
 # Explicit Arabic/Persian ranges keep boundaries correct even on a PostgreSQL
@@ -45,14 +47,16 @@ _POSITIVE = {'حاوی', 'دارای', 'با', 'شامل', 'with', 'contains', '
 _CONNECTORS = {'و', 'and'}
 _NEGATIVE_PREFIX = r'(?:بدون|فاقد|عاری\s+از|without|no|free\s+(?:of|from)|does\s+not\s+contain|contains\s+no)'
 _NEGATIVE_MODIFIER = r'(?:(?:هرگونه|هیچ|گونه|از|مغز|پودر|تکه|any)\s+){0,3}'
-# Only short, directly coordinated lists are treated as one absence assertion.
-_NEGATIVE_LIST = rf'(?:{_WORD}+\s+(?:و|and)\s+){{0,3}}'
-_COORDINATED_TAIL = rf'(?:\s+(?:و|and)\s+{_WORD}+(?:\s+{_WORD}+){{0,2}}){{0,3}}'
-_UNCERTAIN_PREFIX = r'(?:(?:may|might|could)\s+contain|traces\s+of|ممکن\s+است\s+حاوی|احتمال\s+وجود)'
+# A comma or conjunction keeps a short list in the same assertion. Sentence
+# punctuation is deliberately excluded, so separate claims stay independent.
+_LIST_SEPARATOR = r'(?:\s*[,،]\s*(?:(?:و|یا|and|or)\s+)?|\s+(?:و|یا|and|or)\s+)'
+_NEGATIVE_LIST = rf'(?:{_WORD}+(?:\s+{_WORD}+){{0,2}}{_LIST_SEPARATOR}){{0,3}}'
+_COORDINATED_TAIL = rf'(?:{_LIST_SEPARATOR}{_WORD}+(?:\s+{_WORD}+){{0,2}}){{0,3}}'
+_UNCERTAIN_PREFIX = r'(?:(?:may|might|could)\s+contain|traces\s+of|(?:ممکن\s+است|شاید|احتمال\s+دارد)\s+(?:حاوی|دارای|شامل)|احتمال\s+وجود)'
 _UNCERTAIN_CLAIM_PREFIX = r'(?:(?:may|might|could)\s+be|ممکن\s+است|احتمال\s+دارد|شاید)'
 _INGREDIENT_PREFIX = r'(?:حاوی|دارای|شامل|با|وجود|محتویات|مواد\s+(?:اولیه|تشکیل\s+دهنده)|contains|containing|with|ingredients(?:\s+include)?)'
 _INGREDIENT_MODIFIER = r'(?:(?:مغز|پودر|تکه|real|natural|whole|ground)\s+){0,2}'
-_INGREDIENT_LIST = rf'(?:{_WORD}+(?:\s+{_WORD}+){{0,2}}\s*(?:،|,|و|and)\s+){{0,3}}'
+_INGREDIENT_LIST = _NEGATIVE_LIST
 
 
 def normalize_text(value):
@@ -110,6 +114,7 @@ class Criterion:
     absent: bool = False
     grams: int | None = None
     ingredient: bool = False
+    single_letter: bool = False
 
 
 @dataclass(frozen=True)
@@ -123,7 +128,9 @@ def parse_query(query):
     query = (query or '').strip()
     if len(query) > MAX_SEARCH_LENGTH:
         return SearchIntent((), False)
-    text = normalize_text(query)
+    text = normalize_text(query).strip()
+    if len(text) == 1 and text.isalpha():
+        return SearchIntent((Criterion(text, single_letter=True),))
     tokens = _TOKEN.findall(text)
     criteria = []
     index = 0
@@ -170,16 +177,21 @@ def parse_query(query):
                     index += len(phrase) - 1
                     break
         grams = None
-        weight = re.fullmatch(r'(\d+)(گرم|گرمی|g|grams?|kg|کیلوگرم)?', value)
+        weight = re.fullmatch(r'(\d+(?:\.\d+)?)(گرم|گرمی|g|grams?|kg|کیلوگرم)?', value)
         if weight:
             unit = weight[2]
             if not unit and index < len(tokens) and tokens[index] in {'گرم', 'گرمی', 'g', 'gram', 'grams', 'kg', 'کیلوگرم'}:
                 unit = tokens[index]
                 index += 1
             if unit:
-                grams = int(weight[1]) * (1000 if unit in {'kg', 'کیلوگرم'} else 1)
-                if absent or grams <= 0 or grams > 2147483647:
+                # Keep even long fractional requests exact before validating
+                # whole grams; Decimal's default precision can round them.
+                with localcontext() as context:
+                    context.prec = MAX_SEARCH_LENGTH + 4
+                    amount = Decimal(weight[1]) * (1000 if unit in {'kg', 'کیلوگرم'} else 1)
+                if absent or amount != amount.to_integral_value() or amount <= 0 or amount > 2147483647:
                     return SearchIntent((), False)
+                grams = int(amount)
         if (index < len(tokens) and tokens[index] in {'free', 'دار'}
                 and not (tokens[index] == 'free' and tokens[index + 1:index + 2] in (['of'], ['from']))):
             absent = tokens[index] == 'free'
@@ -240,11 +252,12 @@ def _direct_negation_pattern(value):
 
 def _nonpositive_pattern(value):
     uncertain = rf'(?<!{_WORD}){_UNCERTAIN_PREFIX}\s+{_INGREDIENT_LIST}{_INGREDIENT_MODIFIER}{_feature_body(value)}(?!{_WORD})'
-    return rf'(?:{_disputed_absence_pattern(value)}|{_direct_negation_pattern(value)}|{absence_pattern(value, broad=True)}|{uncertain})'
+    uncertain_claim = rf'(?<!{_WORD}){_UNCERTAIN_CLAIM_PREFIX}\s+(?:(?:a|an)\s+)?{_INGREDIENT_LIST}{_feature_body(value)}(?!{_WORD})'
+    return rf'(?:{_disputed_absence_pattern(value)}|{_direct_negation_pattern(value)}|{absence_pattern(value, broad=True)}|{uncertain}|{uncertain_claim})'
 
 
 def _uncertain_absence_pattern(value):
-    return rf'(?<!{_WORD}){_UNCERTAIN_CLAIM_PREFIX}\s+{absence_pattern(value)}'
+    return rf'(?<!{_WORD}){_UNCERTAIN_CLAIM_PREFIX}\s+(?:(?:a|an)\s+)?{_INGREDIENT_LIST}{absence_pattern(value)}'
 
 
 def _ingredient_pattern(value):
@@ -263,6 +276,11 @@ def _any_regex(fields, pattern):
 
 def criterion_condition(criterion, *fields):
     """Feature evidence in the database, excluding negated/uncertain mentions."""
+    if criterion.single_letter:
+        condition = Q(pk__in=[])
+        for field in fields:
+            condition |= Q(**{f'{field}__icontains': criterion.value})
+        return condition
     if criterion.grams is not None:
         return _NO_MATCH
     absent = _any_regex(fields, absence_pattern(criterion.value))
