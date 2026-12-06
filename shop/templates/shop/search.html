@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load persian %}
+
+{% block title %}{% if q %}جستجوی «{{ q }}»{% else %}جستجوی محصولات{% endif %} | تاتلی دانه{% endblock title %}
+
+{% block content %}
+<section class="search-page">
+    <div class="search-page-intro">
+        <div class="container search-page-head">
+            <h1>طعم دلخواهتان را پیدا کنید</h1>
+            <p class="search-page-description">از نقل و حلوا تا عرقیات گیاهی؛ نام محصول، طعم یا دسته‌بندی را جستجو کنید.</p>
+            {% include 'includes/search.html' with variant='page' search_id='searchPage' %}
+        </div>
+    </div>
+    <div class="container search-page-content">
+        {% if result_count %}
+        <div class="search-results-toolbar">
+            <h2 class="search-summary">نتایج برای «{{ q }}» <span>{{ result_count|persian_number }} محصول</span></h2>
+            <form action="{% url 'shop:search' %}" method="get" class="search-sort-form">
+                <input type="hidden" name="q" value="{{ q }}">
+                {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+                <label for="searchSort">مرتب‌سازی</label>
+                <select name="sort" id="searchSort" class="search-sort">
+                    <option value="relevance" {% if sort == 'relevance' %}selected{% endif %}>مرتبط‌ترین</option>
+                    <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>جدیدترین</option>
+                    <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>ارزان‌ترین</option>
+                    <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>گران‌ترین</option>
+                </select>
+                <button type="submit" class="search-sort-apply">اعمال</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if categories|length > 1 %}
+        <nav class="search-chips" aria-label="فیلتر دسته‌بندی نتایج">
+            <a href="{% url 'shop:search' %}?q={{ q|urlencode }}&amp;sort={{ sort|urlencode }}" class="search-chip {% if not current_category %}is-active{% endif %}" {% if not current_category %}aria-current="true"{% endif %}>همه محصولات <span>{{ total_count|persian_number }}</span></a>
+            {% for cat in categories %}
+            <a href="{% url 'shop:search' %}?q={{ q|urlencode }}&amp;category={{ cat.category__slug|urlencode }}&amp;sort={{ sort|urlencode }}" class="search-chip {% if current_category == cat.category__slug %}is-active{% endif %}" {% if current_category == cat.category__slug %}aria-current="true"{% endif %}>{{ cat.category__title }} <span>{{ cat.total|persian_number }}</span></a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+
+        {% if products %}
+        <div class="search-product-grid">
+            {% for product in products %}
+            <a class="search-result-card" href="{{ product.get_absolute_url }}">
+                <div class="search-result-image">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.title }}" loading="lazy" width="400" height="360">
+                    {% elif product.images.all %}
+                    <img src="{{ product.images.all.0.image.url }}" alt="{{ product.title }}" loading="lazy" width="400" height="360">
+                    {% else %}
+                    <span class="search-result-no-image">تاتلی دانه</span>
+                    {% endif %}
+                </div>
+                <div class="search-result-info">
+                    <span class="search-result-category">{{ product.category.title }}</span>
+                    <h3>{{ product.title }}</h3>
+                    <p class="search-result-description">{{ product.short_description|truncatechars:85 }}</p>
+                    <div class="search-result-bottom">
+                        <span class="search-result-price">{{ product.unit_price|persian_number }} <span>تومان</span>{% if product.has_discount %}<del>{{ product.price|persian_number }}</del>{% endif %}</span>
+                        <span class="search-result-stock {% if not product.is_in_stock %}is-unavailable{% endif %}">{% if product.is_in_stock %}موجود{% else %}ناموجود{% endif %}</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% if page_obj.has_other_pages %}
+        <nav class="search-pagination" aria-label="صفحه‌بندی نتایج جستجو">
+            {% if page_obj.has_previous %}<a href="?{{ pagination_query }}&amp;page={{ page_obj.previous_page_number }}" rel="prev">→ قبلی</a>{% endif %}
+            <span aria-current="page">صفحه {{ page_obj.number|persian_number }} از {{ page_obj.paginator.num_pages|persian_number }}</span>
+            {% if page_obj.has_next %}<a href="?{{ pagination_query }}&amp;page={{ page_obj.next_page_number }}" rel="next">بعدی ←</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="search-empty-state">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="21" cy="21" r="13"/><path d="m31 31 10 10M16 21h10"/></svg>
+            {% if q %}
+            <h2>محصولی پیدا نشد</h2>
+            <p>برای «{{ q }}» نتیجه‌ای پیدا نکردیم. املای عبارت را بررسی کنید یا کلمات کمتری بنویسید.</p>
+            {% else %}
+            <h2>از کدام طعم شروع کنیم؟</h2>
+            <p>محصول دلخواهتان را جستجو کنید یا نگاهی به دسته‌بندی‌ها بیندازید.</p>
+            {% endif %}
+            <nav class="search-chips" aria-label="دسته‌بندی‌های فروشگاه">
+                {% for cat in nav_categories %}<a href="{{ cat.get_absolute_url }}" class="search-chip">{{ cat.title }} <span aria-hidden="true">←</span></a>{% endfor %}
+            </nav>
+            <a class="search-browse-link" href="{% url 'shop:product_list' %}">مشاهده همه محصولات ←</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock content %}

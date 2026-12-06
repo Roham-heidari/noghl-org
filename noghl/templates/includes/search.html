@@ -1,0 +1,38 @@
+{% firstof q request.GET.q '' as search_value %}
+<form class="search-form search-form--{{ variant }}" action="{% url 'shop:search' %}" method="get" role="search"
+      aria-label="جستجوی محصولات تاتلی دانه" data-suggest-url="{% url 'shop:search_suggest' %}">
+    <div class="search-box">
+        <label class="search-icon" for="{{ search_id }}-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+            <span class="search-sr-only">جستجو در محصولات</span>
+        </label>
+        <input type="search" id="{{ search_id }}-input" class="search-input" name="q" value="{{ search_value }}"
+               placeholder="جستجوی طعم دلخواه…" autocomplete="off" maxlength="100" enterkeyhint="search" spellcheck="false"
+               role="combobox" aria-expanded="false" aria-controls="{{ search_id }}-list" aria-autocomplete="list" aria-haspopup="listbox">
+        <button type="button" class="search-clear" aria-label="پاک کردن جستجو" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 7 10 10M7 17 17 7"/></svg>
+        </button>
+        <span class="search-shortcut" aria-hidden="true" dir="ltr">Ctrl K</span>
+        <button type="submit" class="search-submit" aria-label="جستجو">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+        </button>
+    </div>
+    <div class="search-panel" id="{{ search_id }}-panel" hidden>
+        <div class="search-panel-heading"><span data-search-heading>از دسته‌بندی‌ها شروع کنید</span><span class="search-panel-hint" aria-hidden="true">Esc بستن</span></div>
+        <div id="{{ search_id }}-list" role="listbox" aria-label="پیشنهادهای جستجو">
+        <div data-search-quick role="group" aria-label="دسته‌بندی‌ها">
+            {% for cat in nav_categories %}
+            <a href="{{ cat.get_absolute_url }}" class="search-option search-quick-link" role="option"
+               id="{{ search_id }}-quick-{{ forloop.counter0 }}" aria-selected="false">
+                <span>{{ cat.title }}</span><span class="search-option-arrow" aria-hidden="true">←</span>
+            </a>
+            {% endfor %}
+        </div>
+        <div data-search-results role="presentation"></div>
+        </div>
+        <p class="search-feedback" data-search-feedback hidden></p>
+        <a class="search-panel-all" href="{% url 'shop:search' %}" data-search-all hidden></a>
+        <div class="search-panel-footer" aria-hidden="true">↑ ↓ انتخاب <span>Enter مشاهده</span></div>
+    </div>
+    <span class="search-sr-only" role="status" aria-live="polite" aria-atomic="true" data-search-status></span>
+</form>

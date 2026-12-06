@@ -20,6 +20,7 @@
             {% endfor %}
             <label style="margin-left:auto; font-size:0.88rem; font-weight:600; color:#3d342e;">مرتب‌سازی:</label>
             <select name="sort" class="sort-select" id="sortSelect">
+                {% if q %}<option value="relevance" {% if sort == 'relevance' %}selected{% endif %}>مرتبط‌ترین</option>{% endif %}
                 <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>جدیدترین</option>
                 <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>قیمت: کم به زیاد</option>
                 <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>قیمت: زیاد به کم</option>

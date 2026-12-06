@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="{% static 'search.css' %}">
     {% block extra_css %}{% endblock extra_css %}
 </head>
 <body {% block body_attrs %}{% endblock body_attrs %}>
@@ -72,10 +73,7 @@
                 </nav>
 
                 <div class="header-actions">
-                    <form action="{% url 'shop:product_list' %}" method="get" class="search-form" style="display:flex; align-items:center; gap:8px; display:none;">
-                        <input type="text" name="q" placeholder="جستجو در محصولات..." class="icon-btn" style="width:150px; justify-content:flex-start; padding:0 12px; text-align:right;">
-                        <button type="submit" class="icon-btn" style="background:#15803D; color:#fff;"><i class="fa-solid fa-magnifying-glass"></i></button>
-                    </form>
+                    {% include 'includes/search.html' with variant='inline' search_id='searchHeader' %}
                     <a href="{% url 'orders:cart_detail' %}" class="icon-btn cart-btn" title="سبد خرید">
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="cart-count">{{ cart_item_count }}</span>
@@ -99,6 +97,9 @@
 
     <!-- Main Content -->
     <main class="site-main">
+        {% if request.resolver_match.url_name != 'search' %}
+        <div class="container mobile-search-row">{% include 'includes/search.html' with variant='bar' search_id='searchBar' %}</div>
+        {% endif %}
         {% block content %}{% endblock content %}
     </main>
 
@@ -268,6 +269,7 @@
             }
         });
     </script>
+    <script src="{% static 'js/search.js' %}" defer></script>
     {% block extra_js %}{% endblock extra_js %}
     <script>
         // Theme toggle (dark / light mode) — persists across all pages via localStorage

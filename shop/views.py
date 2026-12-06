@@ -1,9 +1,30 @@
+from urllib.parse import urlencode
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import require_POST
-from django.db.models import Q
-from .models import Category, Product, ProductReview, ProductWeightVariant
+from django.views.decorators.http import require_GET, require_POST
+from django.core.paginator import Paginator
+from django.http import JsonResponse
+from django.db.models import Count, Q
+from home.templatetags.persian import persian_number
+from .models import (
+    MAX_SEARCH_LENGTH, Category, Product, ProductReview, ProductWeightVariant,
+    normalized_search_field, search_condition, search_terms,
+)
+
+
+SEARCH_SORTS = {'relevance', 'price_asc', 'price_desc', '-created_at'}
+
+
+def _sort_products(products, sort):
+    if sort == 'price_asc':
+        return products.order_by_sale_price()
+    if sort == 'price_desc':
+        return products.order_by_sale_price(descending=True)
+    if sort == '-created_at':
+        return products.order_by('-created_at', '-pk')
+    return products
 
 
 def product_list(request):
@@ -15,21 +36,22 @@ def product_list(request):
     if category_slug:
         products = products.filter(category__slug=category_slug)
 
-    q = request.GET.get('q')
+    q = (request.GET.get('q') or '').strip()[:MAX_SEARCH_LENGTH]
     if q:
-        products = products.filter(Q(title__icontains=q) | Q(short_description__icontains=q))
+        products = products.search(q)
 
-    sort = request.GET.get('sort', '-created_at')
-    if sort == 'price_asc':
-        products = products.order_by('price')
-    elif sort == 'price_desc':
-        products = products.order_by('-price')
-    elif sort == 'bestselling':
-        products = products.filter(is_bestseller=True).order_by('-created_at')
+    default_sort = 'relevance' if q else '-created_at'
+    sort = request.GET.get('sort', default_sort)
+    if sort not in SEARCH_SORTS | {'bestselling', 'featured'}:
+        sort = default_sort
+    if sort == 'relevance' and not q:
+        sort = '-created_at'
+    if sort == 'bestselling':
+        products = products.filter(is_bestseller=True).order_by('-created_at', '-pk')
     elif sort == 'featured':
-        products = products.filter(is_featured=True).order_by('-created_at')
+        products = products.filter(is_featured=True).order_by('-created_at', '-pk')
     else:
-        products = products.order_by('-created_at')
+        products = _sort_products(products, sort)
 
     current_category = None
     if category_slug:
@@ -95,6 +117,83 @@ def product_detail(request, slug):
         'review_count': reviews.count(),
     }
     return render(request, 'shop/product_detail.html', context)
+
+
+@require_GET
+def search(request):
+    """صفحه نتایج جستجو با محدود کردن به دسته‌بندی و مرتب‌سازی"""
+    q = (request.GET.get('q') or '').strip()[:MAX_SEARCH_LENGTH]
+    category_slug = request.GET.get('category') or ''
+    sort = request.GET.get('sort', 'relevance')
+    if sort not in SEARCH_SORTS:
+        sort = 'relevance'
+
+    products = Product.objects.none()
+    categories = []
+    if search_terms(q):
+        matched = Product.objects.filter(is_active=True, category__is_active=True).search(q)
+        categories = list(
+            Product.objects.filter(pk__in=matched.order_by().values('pk'))
+            .values('category__slug', 'category__title')
+            .annotate(total=Count('id'))
+            .order_by('category__title')
+        )
+        if category_slug not in [cat['category__slug'] for cat in categories]:
+            category_slug = ''
+
+        products = matched.select_related('category').prefetch_related('images')
+        if category_slug:
+            products = products.filter(category__slug=category_slug)
+
+        products = _sort_products(products, sort)
+    else:
+        category_slug = ''
+
+    page_obj = Paginator(products, 12).get_page(request.GET.get('page'))
+    query_params = {'q': q, 'sort': sort}
+    if category_slug:
+        query_params['category'] = category_slug
+
+    context = {
+        'products': page_obj,
+        'page_obj': page_obj,
+        'result_count': page_obj.paginator.count,
+        'total_count': sum(category['total'] for category in categories),
+        'q': q,
+        'categories': categories,
+        'current_category': category_slug,
+        'sort': sort,
+        'pagination_query': urlencode(query_params),
+    }
+    return render(request, 'shop/search.html', context)
+
+
+@require_GET
+def search_suggest(request):
+    """پیشنهادهای زنده هنگام تایپ در کادر جستجو"""
+    q = (request.GET.get('q') or '').strip()[:MAX_SEARCH_LENGTH]
+    data = {'query': q, 'total': 0, 'products': [], 'categories': []}
+    if search_terms(q):
+        matched = Product.objects.filter(is_active=True, category__is_active=True).search(q)
+        data['total'] = matched.count()
+        for product in matched.select_related('category').prefetch_related('images')[:6]:
+            image = product.image or next((item.image for item in product.images.all() if item.image), None)
+            data['products'].append({
+                'title': product.title,
+                'url': product.get_absolute_url(),
+                'image': image.url if image else '',
+                'price': persian_number(product.unit_price),
+                'unit': 'تومان',
+                'in_stock': product.is_in_stock,
+                'category': product.category.title,
+            })
+        data['categories'] = [
+            {'title': category.title, 'url': category.get_absolute_url()}
+            for category in Category.objects.filter(is_active=True)
+            .alias(_search_title=normalized_search_field('title'))
+            .filter(search_condition(q, '_search_title')).order_by('title', 'pk')[:4]
+        ]
+    return JsonResponse(data)
 
 
 @login_required
