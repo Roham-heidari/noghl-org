@@ -6,7 +6,8 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django.db import transaction
 from django.core.exceptions import ValidationError
-from shop.models import Product, ProductReview, ProductWeightVariant
+from shop.models import Product, ProductReview
+from shop.pricing import get_purchase_options
 from .models import Cart, CartItem, Order, OrderItem, Payment, Discount, ContactMessage
 from wallet.services import pay_order_from_wallet
 
@@ -80,24 +81,32 @@ def cart_add(request):
         quantity = 1
     product = get_object_or_404(Product, id=product_id, is_active=True)
 
-    if quantity < 1:
-        quantity = 1
-    if quantity > product.stock:
-        quantity = product.stock
+    options = get_purchase_options(product)
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
 
-    # Handle weight variant selection
-    weight_variant = None
-    weight_price = None
+    def selection_error(message):
+        if is_ajax:
+            return JsonResponse({'success': False, 'message': message}, status=400)
+        messages.error(request, message)
+        return redirect(product.get_absolute_url())
+
+    if not options.can_purchase:
+        return selection_error('این محصول در حال حاضر قابل خرید نیست.')
+
+    quantity = min(quantity, product.stock)
+
+    # Resolve only this product's purchasable variants; posted prices are never trusted.
     weight_option_id = request.POST.get('weight_option_id', '').strip()
     if weight_option_id:
-        try:
-            weight_variant = ProductWeightVariant.objects.get(
-                id=weight_option_id, product=product
-            )
-            weight_price = weight_variant.price_toman
-        except (ProductWeightVariant.DoesNotExist, ValueError):
-            weight_variant = None
-            weight_price = None
+        weight_variant = next(
+            (variant for variant in options.variants if str(variant.pk) == weight_option_id),
+            None,
+        )
+        if weight_variant is None:
+            return selection_error('گزینه وزن انتخاب‌شده معتبر نیست. لطفاً دوباره انتخاب کنید.')
+    else:
+        weight_variant = options.selected_variant
+    weight_price = weight_variant.price_toman if weight_variant else None
 
     cart = get_or_create_cart(request)
 
@@ -113,6 +122,7 @@ def cart_add(request):
         item.quantity += quantity
         if item.quantity > product.stock:
             item.quantity = product.stock
+        item.weight_price = weight_price
         item.save()
     else:
         item = CartItem.objects.create(
@@ -122,7 +132,6 @@ def cart_add(request):
             quantity=quantity,
         )
 
-    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
     if is_ajax:
         return JsonResponse({
             'success': True,

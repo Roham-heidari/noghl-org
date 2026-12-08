@@ -38,7 +38,7 @@ CATEGORY_DATA = [
 ]
 
 PRODUCTS = [
-    # (category_slug, title, short_description, price, discount_price, stock, weight_gram, featured, bestseller)
+    # (category_slug, title, description, price, discount_price, stock, weight_gram, featured, bestseller)
     ('noghl', 'نقل سوهان قزوینی', 'نقل سوهان قزوینی با مواد با کیفیت و طعم لذت‌باز، شامل بادمجان و عسل', 65000, 55000, 20, 400, True, False),
     ('noghl', 'نقل بادمجانای اصفهان', 'نقل بادمجانای اصفهان با بادمجان چرب و طعم فوق‌العاده', 58000, None, 15, 350, False, True),
     ('noghl', 'نقل عسلی', 'نقل عسلی با عسل طبیعی و طعم شیرین', 72000, 62000, 12, 450, False, False),
@@ -96,7 +96,7 @@ class Command(BaseCommand):
             category_objs[data['slug']] = cat
             self.stdout.write(self.style.SUCCESS(f'دسته‌بندی: {cat.title}'))
 
-        for (cat_slug, title, short_desc, price, discount_price, stock,
+        for (cat_slug, title, description, price, discount_price, stock,
              weight, featured, bestseller) in PRODUCTS:
             slug = slugify(title, allow_unicode=True) or title
             product, created = Product.objects.get_or_create(
@@ -104,8 +104,7 @@ class Command(BaseCommand):
                 defaults={
                     'category': category_objs[cat_slug],
                     'title': title,
-                    'short_description': short_desc,
-                    'description': short_desc + ' این محصول با مواد با کیفیت در تاتلی دانه ارائه می‌شود.',
+                    'description': description + ' این محصول با مواد با کیفیت در تاتلی دانه ارائه می‌شود.',
                     'price': price,
                     'discount_price': discount_price,
                     'weight': weight,
@@ -118,7 +117,8 @@ class Command(BaseCommand):
             if not created:
                 product.category = category_objs[cat_slug]
                 product.title = title
-                product.short_description = short_desc
+                if description not in product.description:
+                    product.description = '\n\n'.join(filter(None, [product.description, description]))
                 product.price = price
                 product.discount_price = discount_price
                 product.weight = weight

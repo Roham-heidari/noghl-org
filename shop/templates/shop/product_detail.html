@@ -2,11 +2,13 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load persian %}
+{% load l10n %}
 
 {% block title %}{{ product.title }} - تاتلی دانه{% endblock title %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'product-gallery.css' %}?v=20261206-gallery-2">
+<link rel="stylesheet" href="{% static 'product-detail.css' %}?v=20261207">
 {% endblock extra_css %}
 
 {% block content %}
@@ -35,59 +37,55 @@
                         <span>({{ review_count }} نظر)</span>
                     </div>
 
-                    <div class="detail-price">
-                        <span id="currentPrice">{{ product.unit_price|persian_number }} تومان</span>
+                    <div class="detail-price" aria-live="polite" aria-atomic="true">
+                        <span id="currentPrice">{% if purchase.price %}{{ purchase.price|persian_number }} تومان{% else %}قیمت نامشخص{% endif %}</span>
                     </div>
 
                     <ul class="detail-facts">
                         <li><span>موجودی</span> <b class="{% if product.is_in_stock %}stock-ok{% else %}stock-low{% endif %}">{% if product.is_in_stock %}موجود در انبار{% else %}ناموجود{% endif %}</b></li>
-                        <li><span>وزن</span> <b>{{ product.weight|default:0 }} گرم</b></li>
+                        <li><span>وزن</span> <b id="selectedWeight">{% if purchase.weight %}{{ purchase.weight|persian_number }} گرم{% else %}وزن ثبت نشده{% endif %}</b></li>
                         <li><span>کد محصول</span> <b>{{ product.id }}</b></li>
                         <li><span>دسته‌بندی</span> <b><a href="{{ product.category.get_absolute_url }}">{{ product.category.title }}</a></b></li>
                     </ul>
 
                     <div class="detail-buy">
-                        {% if product.is_in_stock %}
+                        {% if purchase.can_purchase %}
+                            <form class="quantity-form" method="post" action="{% url 'orders:cart_add' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                        {% endif %}
                             {% if weight_variants %}
-                            <div class="weight-variant-selector" style="margin:16px 0; padding:14px; background:#2d221d; border:1px solid #e7dccf; border-radius:12px;">
-                                <label style="display:block; font-weight:700; color:#f3e8d4; margin-bottom:10px; font-size:0.95rem;">
-                                    <i class="fa-solid fa-weight-scale" style="margin-right:6px;"></i> انتخاب وزن و قیمت:
+                            <div class="weight-variant-selector">
+                                <label for="weightOptionSelect">
+                                    <i class="fa-solid fa-weight-scale" aria-hidden="true"></i> انتخاب وزن و قیمت:
                                 </label>
-                                <select name="weight_option" id="weightOptionSelect" style="width:100%; padding:10px; border:1px solid #d4c3b0; border-radius:8px; font-size:0.95rem; background:#2d221d; color:#f3e8d4;">
-                                    <option value="">انتخاب وزن...</option>
+                                <select name="weight_option_id" id="weightOptionSelect" aria-describedby="weightHint" required>
                                     {% for variant in weight_variants %}
-                                    <option value="{{ variant.id }}" data-weight="{{ variant.weight_grams }}" data-price="{{ variant.price_toman }}">
+                                    <option value="{{ variant.pk|unlocalize }}" data-weight="{{ variant.weight_grams|unlocalize }}" data-price="{{ variant.price_toman|unlocalize }}" {% if variant.pk == purchase.selected_variant.pk %}selected{% endif %}>
                                         {{ variant.weight_grams|persian_number }} گرم — {{ variant.price_toman|persian_number }} تومان
                                     </option>
                                     {% endfor %}
                                 </select>
-                                <p class="weight-hint" style="margin-top:8px; font-size:0.85rem; color:#e7dccf;"></p>
+                                <p class="weight-hint" id="weightHint">وزن انتخاب شده: {{ purchase.weight|persian_number }} گرم</p>
                             </div>
                             {% endif %}
-                            <form class="quantity-form" method="post" action="{% url 'orders:cart_add' %}">
-                                {% csrf_token %}
-                                <input type="hidden" name="product_id" value="{{ product.id }}">
-                                <input type="hidden" name="weight_option_id" id="weightOptionInput" value="">
-                                <input type="hidden" name="next" value="{{ request.path }}">
+                        {% if purchase.can_purchase %}
                                 <div class="qty-selector">
-                                    <label>تعداد:</label>
-                                    <button type="button" class="qty-btn minus" id="minusBtn">−</button>
+                                    <label for="qtyInput">تعداد:</label>
+                                    <button type="button" class="qty-btn minus" id="minusBtn" aria-label="کاهش تعداد">−</button>
                                     <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="qty-input" id="qtyInput">
-                                    <button type="button" class="qty-btn plus" id="plusBtn">+</button>
+                                    <button type="button" class="qty-btn plus" id="plusBtn" aria-label="افزایش تعداد">+</button>
                                 </div>
                                 <button type="submit" class="add-to-cart-btn">
                                     <i class="fa-solid fa-cart-plus"></i> افزودن به سبد خرید
                                 </button>
                             </form>
                         {% else %}
-                            <button class="add-to-cart-btn" disabled>ناموجود در انبار</button>
+                            <button class="add-to-cart-btn" disabled>{% if not product.is_in_stock %}ناموجود در انبار{% else %}قیمت معتبر ثبت نشده{% endif %}</button>
                         {% endif %}
                     </div>
 
-                    <div class="detail-specifications">
-                        <h2>توضیحات کوتاه</h2>
-                        <p class="specifications-subtitle">{{ product.short_description }}</p>
-                    </div>
                 </section>
             </div>
 
@@ -95,8 +93,8 @@
 
         <!-- Description -->
         <div class="product-description reveal" style="margin-top: 40px;">
-            <h3>توضیحات محصول</h3>
-            <p>{{ product.description }}</p>
+            <h2>توضیحات کامل محصول</h2>
+            <p>{{ product.description|default:'توضیحات این محصول هنوز ثبت نشده است.' }}</p>
         </div>
 
         <!-- Related Products -->
@@ -191,63 +189,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/product-gallery.js' %}?v=20261206-gallery-2" defer></script>
-<script>
-    /* ---------- Quantity selector ---------- */
-    const minusBtn = document.getElementById('minusBtn');
-    const plusBtn = document.getElementById('plusBtn');
-    const qtyInput = document.getElementById('qtyInput');
-
-    if (minusBtn && plusBtn && qtyInput) {
-        const max = parseInt(qtyInput.max) || 1;
-
-        minusBtn.addEventListener('click', () => {
-            let v = parseInt(qtyInput.value) || 1;
-            if (v > 1) qtyInput.value = v - 1;
-        });
-
-        plusBtn.addEventListener('click', () => {
-            let v = parseInt(qtyInput.value) || 1;
-            if (v < max) qtyInput.value = v + 1;
-        });
-    }
-
-    /* ---------- Weight variant selector ---------- */
-    (function(){
-        const select = document.getElementById('weightOptionSelect');
-        const priceEl = document.getElementById('currentPrice');
-        const weightInput = document.getElementById('weightOptionInput');
-        const weightHint = document.querySelector('.weight-hint');
-        const quantityInput = document.getElementById('qtyInput');
-
-        if (!select || !priceEl || !weightInput || !weightHint) return;
-
-        const basePrice = parseInt({{ product.unit_price|default:0 }}) || 0;
-
-        select.addEventListener('change', function(){
-            const selected = this.options[this.selectedIndex];
-            const variantId = selected.value;
-            const weightGrams = selected.getAttribute('data-weight');
-            const priceToman = selected.getAttribute('data-price');
-
-            weightInput.value = variantId;
-
-            if (variantId) {
-                priceEl.textContent = parseInt(priceToman).toLocaleString('fa-IR') + ' تومان';
-                weightHint.textContent = 'وزن انتخاب شده: ' + parseInt(weightGrams).toLocaleString('fa-IR') + ' گرم';
-
-                if (quantityInput) {
-                    const maxStock = parseInt(quantityInput.max) || 1;
-                    if (parseInt(quantityInput.value) > maxStock) {
-                        quantityInput.value = maxStock;
-                    }
-                }
-            } else {
-                priceEl.textContent = basePrice.toLocaleString('fa-IR') + ' تومان';
-                weightHint.textContent = '';
-                weightInput.value = '';
-            }
-        });
-    })();
-
-</script>
+<script src="{% static 'js/product-detail.js' %}?v=20261207" defer></script>
 {% endblock extra_js %}

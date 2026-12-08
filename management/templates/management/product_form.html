@@ -90,14 +90,18 @@
                             {% for v in weight_variants %}
                             <tr class="weight-variant-row">
                                 <td style="padding:10px; border-bottom:1px solid #e7dccf;">
-                                    <input type="number" name="variant_weight[]" value="{{ v.weight_grams }}" min="0" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                                    <input type="number" name="variant_weight[]" value="{{ v.weight_grams }}" min="1" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
                                     <input type="hidden" name="variant_id[]" value="{{ v.id }}">
                                 </td>
                                 <td style="padding:10px; border-bottom:1px solid #e7dccf;">
-                                    <input type="number" name="variant_price[]" value="{{ v.price_toman }}" min="0" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                                    <input type="number" name="variant_price[]" value="{{ v.price_toman }}" min="1" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
                                 </td>
                                 <td style="padding:10px; border-bottom:1px solid #e7dccf; text-align:center;">
-                                    <input type="checkbox" name="variant_delete[]" value="{{ v.id }}" style="width:18px;height:18px;">
+                                    {% if v.id %}
+                                    <input type="checkbox" name="variant_delete[]" value="{{ v.id }}" {% if v.delete %}checked{% endif %} style="width:18px;height:18px;" aria-label="حذف گزینه وزن">
+                                    {% else %}
+                                    <button type="button" onclick="removeWeightVariantRow(this)" class="mg-btn mg-btn-sm mg-btn-ghost" aria-label="حذف گزینه وزن"><i class="fa-solid fa-trash"></i></button>
+                                    {% endif %}
                                 </td>
                                 <td style="display:none;"></td>
                             </tr>
@@ -112,10 +116,10 @@
                     <template id="weightVariantRowTemplate">
                         <tr class="weight-variant-row">
                             <td style="padding:10px; border-bottom:1px solid #e7dccf;">
-                                <input type="number" name="variant_weight[]" min="0" placeholder="مثلاً ۵۰۰" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                                <input type="number" name="variant_weight[]" min="1" placeholder="مثلاً ۵۰۰" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
                             </td>
                             <td style="padding:10px; border-bottom:1px solid #e7dccf;">
-                                <input type="number" name="variant_price[]" min="0" placeholder="مثلاً ۴۰۰۰۰۰" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
+                                <input type="number" name="variant_price[]" min="1" placeholder="مثلاً ۴۰۰۰۰۰" style="width:100%; padding:6px; border:1px solid #d4c3b0; border-radius:4px;" required>
                             </td>
                             <td style="padding:10px; border-bottom:1px solid #e7dccf; text-align:center;">
                                 <button type="button" onclick="removeWeightVariantRow(this)" class="mg-btn mg-btn-sm mg-btn-ghost" style="padding:4px 8px; color:#dc2626;"><i class="fa-solid fa-trash"></i></button>
@@ -127,12 +131,9 @@
             </div>
 
             <div class="mg-form-group">
-                <label>توضیحات کوتاه</label>
-                <textarea name="short_description" rows="2">{{ short_description|default:'' }}</textarea>
-            </div>
-            <div class="mg-form-group">
-                <label>توضیحات کامل <span style="color:#dc2626;">*</span></label>
-                <textarea name="description" rows="5" required>{{ description|default:'' }}</textarea>
+                <label for="description">توضیحات کامل <span style="color:#dc2626;">*</span></label>
+                <textarea id="description" name="description" rows="7" required aria-describedby="description-help">{{ description|default:'' }}</textarea>
+                <small id="description-help">تمام اطلاعات محصول، از جمله ترکیبات و مواد اولیه در صورت وجود، را در توضیحات کامل وارد کنید.</small>
             </div>
 
             <div class="mg-form-row" style="margin-top:24px;">
@@ -178,6 +179,18 @@
         const template = document.getElementById('weightVariantRowTemplate');
 
         if (!addBtn || !tbody || !template) return;
+
+        tbody.querySelectorAll('input[name="variant_delete[]"]').forEach(function(checkbox){
+            function updateDeletion(){
+                checkbox.closest('tr').querySelectorAll('input[type="number"]').forEach(function(input){
+                    input.required = !checkbox.checked;
+                    if (checkbox.checked) input.removeAttribute('min');
+                    else input.min = '1';
+                });
+            }
+            checkbox.addEventListener('change', updateDeletion);
+            updateDeletion();
+        });
 
         addBtn.addEventListener('click', function(){
             const clone = template.content.cloneNode(true);

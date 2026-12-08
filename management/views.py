@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from django.http import JsonResponse
 from datetime import timedelta
 from decimal import Decimal
+from itertools import zip_longest
 import uuid
 
 from shop.models import Category, Product, ProductImage, ProductReview, ProductWeightVariant
@@ -175,6 +176,7 @@ def product_list(request):
 
 
 @manager_required
+@transaction.atomic
 def product_add(request):
     """افزودن محصول جدید"""
     categories = Category.objects.filter(is_active=True)
@@ -183,7 +185,6 @@ def product_add(request):
         title = request.POST.get('title', '').strip()
         slug = request.POST.get('slug', '').strip()
         category_id = request.POST.get('category')
-        short_description = request.POST.get('short_description', '').strip()
         description = request.POST.get('description', '').strip()
         price = request.POST.get('price', '').strip()
         discount_price = request.POST.get('discount_price', '').strip() or None
@@ -195,7 +196,7 @@ def product_add(request):
         is_bestseller = request.POST.get('is_bestseller') == 'on'
         image = request.FILES.get('image')
 
-        errors = []
+        variant_rows, errors = _read_weight_variants(request)
         if not title:
             errors.append('عنوان محصول الزامی است.')
         if not slug:
@@ -238,22 +239,22 @@ def product_add(request):
                 messages.error(request, e)
             return render(request, 'management/product_form.html', {
                 'categories': categories, 'action': 'add',
-                'title': title, 'slug': slug, 'short_description': short_description,
+                'title': title, 'slug': slug,
                 'description': description, 'price': price, 'discount_price': discount_price,
                 'weight': weight, 'stock': stock, 'min_stock': min_stock,
-                'weight_variants': [],
+                'weight_variants': variant_rows,
             })
 
         product = Product.objects.create(
             title=title, slug=slug, category_id=category_id,
-            short_description=short_description, description=description,
+            description=description,
             price=price, discount_price=discount_price, weight=weight, stock=stock,
             is_active=is_active, is_featured=is_featured, is_bestseller=is_bestseller,
             image=image,
         )
 
         # Create weight variants from POST data
-        _save_weight_variants(request, product)
+        _save_weight_variants(request, product, variant_rows)
 
         messages.success(request, f'محصول {product.title} با موفقیت ایجاد شد.')
         return redirect('management:product_edit', pk=product.pk)
@@ -265,6 +266,7 @@ def product_add(request):
 
 
 @manager_required
+@transaction.atomic
 def product_edit(request, pk):
     """ویرایش محصول"""
     product = get_object_or_404(Product, pk=pk)
@@ -274,7 +276,6 @@ def product_edit(request, pk):
         title = request.POST.get('title', '').strip()
         slug = request.POST.get('slug', '').strip()
         category_id = request.POST.get('category')
-        short_description = request.POST.get('short_description', '').strip()
         description = request.POST.get('description', '').strip()
         price = request.POST.get('price', '').strip()
         discount_price = request.POST.get('discount_price', '').strip() or None
@@ -286,7 +287,7 @@ def product_edit(request, pk):
         is_bestseller = request.POST.get('is_bestseller') == 'on'
         image = request.FILES.get('image')
 
-        errors = []
+        variant_rows, errors = _read_weight_variants(request, product)
         if not title:
             errors.append('عنوان محصول الزامی است.')
         if not slug:
@@ -329,16 +330,15 @@ def product_edit(request, pk):
                 messages.error(request, e)
             return render(request, 'management/product_form.html', {
                 'product': product, 'categories': categories, 'action': 'edit',
-                'title': title, 'slug': slug, 'short_description': short_description,
+                'title': title, 'slug': slug,
                 'description': description, 'price': price, 'discount_price': discount_price,
                 'weight': weight, 'stock': stock, 'min_stock': min_stock,
-                'weight_variants': list(product.weight_variants.all()),
+                'weight_variants': variant_rows,
             })
 
         product.title = title
         product.slug = slug
         product.category_id = category_id
-        product.short_description = short_description
         product.description = description
         product.price = price
         product.discount_price = discount_price
@@ -352,7 +352,7 @@ def product_edit(request, pk):
         product.save()
 
         # Save/update/delete weight variants
-        _save_weight_variants(request, product)
+        _save_weight_variants(request, product, variant_rows)
 
         messages.success(request, f'محصول {product.title} به‌روزرسانی شد.')
         return redirect('management:product_edit', pk=product.pk)
@@ -361,7 +361,6 @@ def product_edit(request, pk):
         'product': product, 'categories': categories, 'action': 'edit',
         'title': product.title,
         'slug': product.slug,
-        'short_description': product.short_description,
         'description': product.description,
         'price': product.price,
         'discount_price': product.discount_price,
@@ -372,54 +371,72 @@ def product_edit(request, pk):
     })
 
 
-def _save_weight_variants(request, product):
-    """ذخیره گزینه‌های وزن و قیمت برای محصول از داده‌های POST."""
-    # شناسه‌های نسخه‌های موجود برای ذخیره (حذف نشده‌ها)
-    existing_ids = []
-    # نسخه‌های جدید یا آپدیت‌شده
-    variant_weights = request.POST.getlist('variant_weight[]')
-    variant_prices = request.POST.getlist('variant_price[]')
-    variant_ids = request.POST.getlist('variant_id[]')
-    delete_ids = request.POST.getlist('variant_delete[]')
-
-    # حذف نسخه‌های علامت‌گذاری شده
-    for vid in delete_ids:
-        try:
-            ProductWeightVariant.objects.filter(id=vid, product=product).delete()
-        except (ValueError, ProductWeightVariant.DoesNotExist):
-            pass
-
-    # ذخیره یا آپدیت نسخه‌ها
-    for i in range(len(variant_weights)):
-        try:
-            weight_val = int(variant_weights[i]) if variant_weights[i] else 0
-            price_val = int(variant_prices[i]) if variant_prices[i] else 0
-        except (ValueError, IndexError):
+def _read_weight_variants(request, product=None):
+    """Validate every submitted row before changing products or their variants."""
+    existing = {str(v.pk): v for v in product.weight_variants.all()} if product else {}
+    errors, rows = [], []
+    delete_ids = set(request.POST.getlist('variant_delete[]'))
+    if delete_ids - existing.keys():
+        errors.append('شناسه گزینه وزن برای حذف معتبر نیست.')
+    seen_ids = set()
+    for weight, price, variant_id in zip_longest(
+        request.POST.getlist('variant_weight[]'),
+        request.POST.getlist('variant_price[]'),
+        request.POST.getlist('variant_id[]'), fillvalue='',
+    ):
+        weight, price, variant_id = weight.strip(), price.strip(), variant_id.strip()
+        row = {'id': variant_id, 'weight_grams': weight, 'price_toman': price,
+               'delete': variant_id in delete_ids and bool(variant_id)}
+        rows.append(row)
+        if variant_id:
+            if variant_id not in existing or variant_id in seen_ids:
+                errors.append('شناسه گزینه وزن معتبر نیست یا تکراری است.')
+            seen_ids.add(variant_id)
+        if row['delete']:
             continue
-        if weight_val <= 0 or price_val <= 0:
-            continue
-
-        vid = variant_ids[i] if i < len(variant_ids) else ''
-        if vid:
-            try:
-                variant = ProductWeightVariant.objects.get(id=vid, product=product)
-                variant.weight_grams = weight_val
-                variant.price_toman = price_val
-                variant.save()
-                existing_ids.append(int(vid))
-            except (ValueError, ProductWeightVariant.DoesNotExist):
-                new_variant = ProductWeightVariant.objects.create(
-                    product=product, weight_grams=weight_val, price_toman=price_val
-                )
-                existing_ids.append(new_variant.id)
+        try:
+            parsed_weight, parsed_price = int(weight), int(price)
+            if not (0 < parsed_weight <= 2147483647 and 0 < parsed_price <= 2147483647):
+                raise ValueError
+        except (ValueError, TypeError):
+            errors.append('وزن و قیمت هر گزینه باید عدد صحیح بزرگ‌تر از صفر باشد.')
         else:
-            new_variant = ProductWeightVariant.objects.create(
-                product=product, weight_grams=weight_val, price_toman=price_val
-            )
-            existing_ids.append(new_variant.id)
+            row['weight_grams'], row['price_toman'] = parsed_weight, parsed_price
+    # Omitted existing rows are preserved; only explicit deletions remove data.
+    weights = [v.weight_grams for key, v in existing.items() if key not in seen_ids | delete_ids]
+    weights += [row['weight_grams'] for row in rows if not row['delete'] and isinstance(row['weight_grams'], int)]
+    if len(weights) != len(set(weights)):
+        errors.append('وزن گزینه‌های یک محصول نباید تکراری باشد.')
+    for variant_id in delete_ids - seen_ids:
+        if variant_id in existing:
+            variant = existing[variant_id]
+            rows.append({'id': variant_id, 'weight_grams': variant.weight_grams,
+                         'price_toman': variant.price_toman, 'delete': True})
+    return rows, errors
 
-    # حذف نسخه‌های موجود که در فرم ارسال نشده‌اند (حذف شده در UI)
-    ProductWeightVariant.objects.filter(product=product).exclude(id__in=existing_ids).delete()
+
+def _save_weight_variants(request, product, rows):
+    """Persist prevalidated rows inside the product view's atomic transaction."""
+    deleted = [row['id'] for row in rows if row['delete']]
+    product.weight_variants.filter(pk__in=deleted).delete()
+    kept = [row for row in rows if not row['delete']]
+    # Stage changed existing weights at unused values so valid weight swaps do
+    # not collide with the product/weight uniqueness constraint mid-save.
+    occupied = set(product.weight_variants.values_list('weight_grams', flat=True))
+    occupied.update(row['weight_grams'] for row in kept)
+    temporary_weight = 1
+    for row in kept:
+        if row['id']:
+            while temporary_weight in occupied:
+                temporary_weight += 1
+            product.weight_variants.filter(pk=row['id']).update(weight_grams=temporary_weight)
+            occupied.add(temporary_weight)
+    for row in kept:
+        values = {'weight_grams': row['weight_grams'], 'price_toman': row['price_toman']}
+        if row['id']:
+            product.weight_variants.filter(pk=row['id']).update(**values)
+        else:
+            ProductWeightVariant.objects.create(product=product, **values)
 
 
 @manager_required

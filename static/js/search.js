@@ -194,7 +194,7 @@
                     const info = create('span', 'search-product-info');
                     info.append(highlightedTitle(product.title, query));
                     info.append(create('span', 'search-product-meta', product.category));
-                    const price = create('span', 'search-product-price', `${product.price} تومان`);
+                    const price = create('span', 'search-product-price', [product.price, product.unit].filter(Boolean).join(' '));
                     if (product.in_stock === false) price.append(create('span', 'search-product-unavailable', 'ناموجود'));
                     option.append(thumbnail, info, price);
                     group.append(option);

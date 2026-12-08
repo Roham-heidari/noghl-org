@@ -55,8 +55,8 @@ for i, (slug, title) in enumerate([('noghl', 'نقل'), ('halva', 'حلوا'), (
     cat = Category.objects.create(slug=slug, title=title, description='محصولات سنتی و طبیعی تاتلی دانه')
     for j in range(2):
         product = Product.objects.create(category=cat, title=title + ' ویژه با بسته‌بندی هدیه',
-                                         slug=f'{slug}-{j}', description='تهیه شده از مواد اولیه طبیعی. ' * 12,
-                                         short_description='محصول تازه با کیفیت سنتی', price=350000,
+                                         slug=f'{slug}-{j}', description='محصول تازه با کیفیت سنتی. ' + 'تهیه شده از مواد اولیه طبیعی. ' * 12,
+                                         price=350000,
                                          discount_price=320000, stock=3 if j else 20,
                                          weight=500, is_featured=True, is_bestseller=True,
                                          image='images/products/noghl-zaferooni-main.jpeg')

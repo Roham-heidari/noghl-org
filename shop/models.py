@@ -1,5 +1,7 @@
+from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
+from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Subquery, Value, When
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 
 from .search import (
@@ -14,7 +16,7 @@ class ProductQuerySet(models.QuerySet):
         intent = parse_query(query)
         if not intent.valid:
             return self.none()
-        fields = ('title', 'short_description', 'description', 'category__title')
+        fields = ('title', 'description', 'category__title')
         aliases = {f'_search_{index}': normalized_search_field(field) for index, field in enumerate(fields)}
         products = self.alias(**aliases)
         title_hits = Value(0, output_field=IntegerField())
@@ -42,13 +44,27 @@ class ProductQuerySet(models.QuerySet):
         ).order_by('-title_hits', '-starts_with_query', '-created_at', '-pk')
 
     def order_by_sale_price(self, descending=False):
-        """Order by the same valid discount price displayed by Product.unit_price."""
+        """Sort by the same default weight price displayed by purchase_options."""
+        configured = ProductWeightVariant.objects.filter(product_id=OuterRef('pk'))
+        valid = configured.filter(weight_grams__gt=0, price_toman__gt=0)
+        # Resolve an exact base-weight match first, otherwise the smallest valid
+        # weight. Separate subqueries also support SQLite's correlated queries.
+        variant_price = Coalesce(
+            Subquery(valid.filter(weight_grams=OuterRef('weight')).values('price_toman')[:1]),
+            Subquery(valid.order_by('weight_grams').values('price_toman')[:1]),
+            output_field=IntegerField(),
+        )
         return self.alias(
             _sale_price=Case(
+                When(Exists(configured), then=variant_price),
                 When(discount_price__gt=0, discount_price__lt=F('price'), then=F('discount_price')),
-                default=F('price'), output_field=IntegerField(),
+                When(price__gt=0, then=F('price')),
+                default=Value(None), output_field=IntegerField(),
             ),
-        ).order_by('-_sale_price' if descending else '_sale_price', '-pk')
+        ).order_by(
+            F('_sale_price').desc(nulls_last=True) if descending else F('_sale_price').asc(nulls_last=True),
+            '-pk',
+        )
 
 
 class Category(models.Model):
@@ -83,10 +99,10 @@ class Product(models.Model):
     )
     title = models.CharField(max_length=150, verbose_name="عنوان محصول")
     slug = models.SlugField(unique=True, verbose_name="متن URL")
-    short_description = models.TextField(
-        blank=True, verbose_name="توضیحات کوتاه"
+    description = models.TextField(
+        verbose_name="توضیحات کامل",
+        help_text="تمام اطلاعات محصول، از جمله ترکیبات و مواد اولیه در صورت وجود، را در توضیحات کامل وارد کنید.",
     )
-    description = models.TextField(verbose_name="توضیحات کامل")
     price = models.PositiveIntegerField(verbose_name="قیمت (تومان)")
     discount_price = models.PositiveIntegerField(
         blank=True, null=True, verbose_name="قیمت تخفیف‌دار (تومان)"
@@ -137,6 +153,11 @@ class Product(models.Model):
     def is_in_stock(self):
         return self.stock > 0
 
+    @property
+    def purchase_options(self):
+        from .pricing import get_purchase_options
+        return get_purchase_options(self)
+
 
 class ProductWeightVariant(models.Model):
     """گزینه‌ی وزن و قیمت برای محصول (قیمت مستقل برای هر وزن)"""
@@ -144,8 +165,8 @@ class ProductWeightVariant(models.Model):
         Product, on_delete=models.CASCADE,
         related_name='weight_variants', verbose_name="محصول"
     )
-    weight_grams = models.PositiveIntegerField(verbose_name="وزن (گرم)")
-    price_toman = models.PositiveIntegerField(verbose_name="قیمت (تومان)")
+    weight_grams = models.PositiveIntegerField(verbose_name="وزن (گرم)", validators=[MinValueValidator(1)])
+    price_toman = models.PositiveIntegerField(verbose_name="قیمت (تومان)", validators=[MinValueValidator(1)])
 
     class Meta:
         verbose_name = "گزینه وزن و قیمت"

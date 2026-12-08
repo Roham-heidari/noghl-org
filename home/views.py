@@ -5,9 +5,9 @@ from orders.models import ContactMessage
 
 
 def home_view(request):
-    featured = Product.objects.filter(is_active=True, is_featured=True).select_related('category')[:8]
-    new_arrivals = Product.objects.filter(is_active=True).order_by('-created_at')[:8]
-    bestsellers = Product.objects.filter(is_active=True, is_bestseller=True).select_related('category')[:8]
+    featured = Product.objects.filter(is_active=True, is_featured=True).select_related('category').prefetch_related('images', 'weight_variants')[:8]
+    new_arrivals = Product.objects.filter(is_active=True).order_by('-created_at').select_related('category').prefetch_related('images', 'weight_variants')[:8]
+    bestsellers = Product.objects.filter(is_active=True, is_bestseller=True).select_related('category').prefetch_related('images', 'weight_variants')[:8]
     categories = Category.objects.filter(is_active=True)
     context = {
         'featured': featured,

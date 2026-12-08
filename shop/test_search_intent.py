@@ -376,13 +376,13 @@ class SingleLetterSearchTests(TestCase):
         cls.letter_category = Category.objects.create(title='زعفران', slug='saffron-letter')
         cls.starts = cls.product('زعفران', 'letter-start')
         cls.title_match = cls.product('نقل زعفران', 'letter-title')
-        cls.short_match = cls.product('حلوا', 'letter-short', short_description='مزه')
+        cls.additional_description_match = cls.product('حلوا', 'letter-additional-description', description='مزه')
         cls.description_match = cls.product('گلاب', 'letter-description', description='با عطر زعفران')
         cls.category_match = cls.product('باسلوق', 'letter-category', category=cls.letter_category)
         cls.negated_text = cls.product('نقل ساده', 'letter-negated', description='بدون زعفران')
         cls.decoy = cls.product('نقل ساده', 'letter-nonmatch')
         cls.expected = {
-            cls.starts.pk, cls.title_match.pk, cls.short_match.pk,
+            cls.starts.pk, cls.title_match.pk, cls.additional_description_match.pk,
             cls.description_match.pk, cls.category_match.pk, cls.negated_text.pk,
         }
 
@@ -424,7 +424,7 @@ class SingleLetterSearchTests(TestCase):
 
     def test_lone_connector_letter_is_literal(self):
         self.assertEqual(self.matches('و'), {
-            self.short_match.pk, self.category_match.pk, self.negated_text.pk,
+            self.additional_description_match.pk, self.category_match.pk, self.negated_text.pk,
         })
 
     def test_single_letter_is_consistent_on_public_routes_and_suggestions(self):

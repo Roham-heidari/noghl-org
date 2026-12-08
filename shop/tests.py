@@ -16,7 +16,7 @@ class SearchTests(TestCase):
         cls.zafferan = cls.product('نقل زعفرانی', 'zafferan', price=100000, discount_price=20000)
         cls.rose = cls.product('نقل گل محمدی', 'rose', price=50000)
         cls.walnut = cls.product('حلوای گردو', 'walnut', category=cls.halva, price=40000)
-        cls.mixed = cls.product('نقل كیوی', 'mixed', short_description='بسته\u200cبندی هدیه')
+        cls.mixed = cls.product('نقل كیوی', 'mixed', description='بسته\u200cبندی هدیه')
         cls.description_match = cls.product('سوغات ویژه', 'description-match', description='نقل زعفرانی تازه')
         cls.inactive = cls.product('نقل غیرفعال', 'inactive', is_active=False)
         cls.hidden = cls.product('نقل پنهان', 'hidden-product', category=cls.hidden_category)
@@ -95,8 +95,8 @@ class SearchTests(TestCase):
         self.assertEqual(products, [second, first])
 
     def test_category_counts_describe_all_matches_while_results_are_filtered(self):
-        self.walnut.short_description = 'نقل'
-        self.walnut.save(update_fields=['short_description'])
+        self.walnut.description = 'نقل'
+        self.walnut.save(update_fields=['description'])
         response = self.search(q='نقل', category='halva', sort='price_asc')
         self.assertEqual(list(response.context['products']), [self.walnut])
         self.assertEqual(response.context['result_count'], 1)

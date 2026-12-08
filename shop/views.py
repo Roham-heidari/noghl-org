@@ -38,7 +38,7 @@ def _sort_products(products, sort):
 
 def product_list(request):
     """لیست محصولات با فیلتر دسته‌بندی و مرتب‌سازی"""
-    products = Product.objects.filter(is_active=True).select_related('category').prefetch_related('images')
+    products = Product.objects.filter(is_active=True).select_related('category').prefetch_related('images', 'weight_variants')
     categories = Category.objects.filter(is_active=True)
 
     category_slug = request.GET.get('category')
@@ -80,7 +80,7 @@ def product_list(request):
 
 def category_detail(request, slug):
     category = get_object_or_404(Category, slug=slug, is_active=True)
-    products = Product.objects.filter(category=category, is_active=True).select_related('category').prefetch_related('images')
+    products = Product.objects.filter(category=category, is_active=True).select_related('category').prefetch_related('images', 'weight_variants')
     categories = Category.objects.filter(is_active=True)
 
     raw_q = (request.GET.get('q') or '').strip()
@@ -105,9 +105,12 @@ def category_detail(request, slug):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product, slug=slug, is_active=True)
+    product = get_object_or_404(
+        Product.objects.select_related('category').prefetch_related('images', 'weight_variants'),
+        slug=slug, is_active=True,
+    )
     images = product.images.all()
-    weight_variants = product.weight_variants.all()
+    purchase = product.purchase_options
     if request.user.is_authenticated:
         reviews = product.reviews.filter(
             Q(is_approved=True) | Q(user=request.user)
@@ -116,7 +119,7 @@ def product_detail(request, slug):
         reviews = product.reviews.filter(is_approved=True).select_related('user')
     related = Product.objects.filter(
         category=product.category, is_active=True
-    ).exclude(id=product.id).prefetch_related('images')[:4]
+    ).exclude(id=product.id).select_related('category').prefetch_related('images', 'weight_variants')[:4]
 
     avg_rating = 0
     if reviews:
@@ -125,7 +128,8 @@ def product_detail(request, slug):
     context = {
         'product': product,
         'images': images,
-        'weight_variants': weight_variants,
+        'purchase': purchase,
+        'weight_variants': purchase.variants,
         'reviews': reviews,
         'related': related,
         'avg_rating': round(avg_rating, 1),
@@ -157,7 +161,7 @@ def search(request):
         if category_slug not in [cat['category__slug'] for cat in categories]:
             category_slug = ''
 
-        products = matched.select_related('category').prefetch_related('images')
+        products = matched.select_related('category').prefetch_related('images', 'weight_variants')
         if category_slug:
             products = products.filter(category__slug=category_slug)
 
@@ -194,14 +198,16 @@ def search_suggest(request):
     if search_terms(q):
         matched = Product.objects.filter(is_active=True, category__is_active=True).search(raw_q)
         data['total'] = matched.count()
-        for product in matched.select_related('category').prefetch_related('images')[:6]:
+        for product in matched.select_related('category').prefetch_related('images', 'weight_variants')[:6]:
             image = product.image or next((item.image for item in product.images.all() if item.image), None)
+            purchase = product.purchase_options
             data['products'].append({
                 'title': product.title,
                 'url': product.get_absolute_url(),
                 'image': image.url if image else '',
-                'price': persian_number(product.unit_price),
-                'unit': 'تومان',
+                'price': persian_number(purchase.price) if purchase.price else 'قیمت نامشخص',
+                'unit': 'تومان' if purchase.price else '',
+                'can_purchase': purchase.can_purchase,
                 'in_stock': product.is_in_stock,
                 'category': product.category.title,
             })

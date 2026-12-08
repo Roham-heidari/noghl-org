@@ -1,4 +1,5 @@
 {% load persian %}
+{% with purchase=product.purchase_options %}
 <article class="product-card reveal" data-product-id="{{ product.pk }}">
     <div class="product-image">
         <a class="product-image-link" href="{{ product.get_absolute_url }}" aria-label="مشاهده {{ product.title }}">
@@ -17,9 +18,10 @@
             <form action="{% url 'orders:cart_add' %}" method="post" class="add-cart-form" data-id="{{ product.id }}">
                 {% csrf_token %}
                 <input type="hidden" name="product_id" value="{{ product.id }}">
+                {% if purchase.selected_variant %}<input type="hidden" name="weight_option_id" value="{{ purchase.selected_variant.pk }}">{% endif %}
                 <input type="hidden" name="quantity" value="1">
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit" class="icon-action add-to-cart" title="افزودن به سبد خرید" aria-label="افزودن {{ product.title }} به سبد خرید" {% if not product.is_in_stock %}disabled{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3h3l3 13h11l3-9H6m8-4v8m-4-4h8"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg></button>
+                <button type="submit" class="icon-action add-to-cart" title="افزودن به سبد خرید" aria-label="افزودن {{ product.title }} به سبد خرید" {% if not purchase.can_purchase %}disabled{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3h3l3 13h11l3-9H6m8-4v8m-4-4h8"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg></button>
             </form>
             <button type="button" class="icon-action wishlist" data-id="{{ product.id }}" title="لیست علاقه‌مندی" aria-label="افزودن {{ product.title }} به علاقه‌مندی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>
         </div>
@@ -27,11 +29,11 @@
     <div class="product-info">
         <span class="product-category">{{ product.category.title }}</span>
         <h3 class="product-name"><a href="{{ product.get_absolute_url }}">{{ product.title }}</a></h3>
-        <p class="product-short-desc">{{ product.short_description }}</p>
         <div class="product-price">
-            <span class="current-price">{{ product.unit_price|persian_number }} تومان</span>
-            {% if product.has_discount %}<del class="old-price">{{ product.price|persian_number }} تومان</del>{% endif %}
+            <span class="current-price">{% if purchase.price %}{{ purchase.price|persian_number }} تومان{% else %}قیمت نامشخص{% endif %}</span>
+            {% if not purchase.selected_variant and purchase.price and product.has_discount %}<del class="old-price">{{ product.price|persian_number }} تومان</del>{% endif %}
         </div>
+        {% if purchase.weight %}<p class="product-card-weight">{{ purchase.weight|persian_number }} گرم</p>{% endif %}
         <div class="product-card-stock">
             {% if product.is_in_stock %}
             <span class="product-card-stock-available">موجود در انبار</span>
@@ -41,3 +43,4 @@
         </div>
     </div>
 </article>
+{% endwith %}

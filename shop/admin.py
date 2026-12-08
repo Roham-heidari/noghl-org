@@ -1,11 +1,17 @@
 from django.contrib import admin
-from .models import Category, Product, ProductImage, ProductReview
+from .models import Category, Product, ProductImage, ProductReview, ProductWeightVariant
 
 
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
     extra = 1
     fields = ("image", "is_main")
+
+
+class ProductWeightVariantInline(admin.TabularInline):
+    model = ProductWeightVariant
+    extra = 0
+    fields = ("weight_grams", "price_toman")
 
 
 class ProductReviewInline(admin.TabularInline):
@@ -34,7 +40,7 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ("title", "slug")
     prepopulated_fields = {"slug": ("title",)}
     list_editable = ("price", "discount_price", "stock", "is_active", "is_featured", "is_bestseller")
-    inlines = [ProductImageInline, ProductReviewInline]
+    inlines = [ProductWeightVariantInline, ProductImageInline, ProductReviewInline]
     list_per_page = 25
 
 
