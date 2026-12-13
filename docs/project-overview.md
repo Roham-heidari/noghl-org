@@ -42,6 +42,14 @@ Settings load environment configuration through `dotenv`. SQLite is the default;
 secret key is required at runtime. Debug defaults to false; production settings
 enable HTTPS redirection and secure cookies. Liara configuration selects Python
 3.12, `noghl/settings.py`, static collection, and a persistent media disk.
+Liara runs `liara_pre_start.sh` before starting the app. The `migrate_release`
+command compares the live migration plan with the reviewed list in
+`shop/management/commands/migrate_release.py`. It skips an up-to-date
+database and stops on any unexpected plan before applying migrations. For a
+schema change, review `python manage.py migrate --plan` against the previous release
+and update `RELEASE_PLAN` in the same commit. Check `python manage.py migrate --check`
+after deployment. If a migration is marked applied but its column is missing,
+verify the connected database and schema before changing migration history.
 
 The top-level `models/` directory contains historical copies and is not included
 in the active settings/router. Database exports, backups, and generated QA files
