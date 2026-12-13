@@ -760,6 +760,18 @@ def product_review_update(request, pk):
     return redirect('management:product_review_list')
 
 
+@manager_required
+@require_POST
+def product_review_delete(request, pk):
+    """حذف نظر محصول توسط مدیر، بدون توجه به وضعیت تایید آن"""
+    review = get_object_or_404(ProductReview, pk=pk)
+    product_title = review.product.title
+    review.delete()
+
+    messages.success(request, f'نظر محصول «{product_title}» حذف شد.')
+    return redirect('management:product_review_list')
+
+
 # ============================================================
 # Analytics
 # ============================================================

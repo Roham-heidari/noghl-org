@@ -19,6 +19,7 @@
     .review-edit { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
     .review-edit label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
     .review-edit input { width: 16px; height: 16px; accent-color: var(--td-primary); }
+    .review-delete { margin-top: 6px; }
     .review-status { color: var(--td-primary); font-weight: 700; white-space: nowrap; }
     .review-status.is-pending { color: #92400e; }
     html.dark-mode .review-status.is-pending { color: #fbbf24; }
@@ -113,6 +114,10 @@
                                     تأیید
                                 </label>
                                 <button type="submit" class="mg-btn mg-btn-ghost mg-btn-sm" style="margin-top:7px; padding:4px 11px; font-size:0.78rem;">ذخیره</button>
+                            </form>
+                            <form method="post" action="{% url 'management:product_review_delete' review.pk %}" class="review-delete" onsubmit="return confirm('مطمئنید می‌خواهید این نظر حذف شود؟ این عملیات قابل بازگشت نیست.')">
+                                {% csrf_token %}
+                                <button type="submit" class="mg-btn mg-btn-danger mg-btn-sm">حذف نظر</button>
                             </form>
                         </td>
                     </tr>

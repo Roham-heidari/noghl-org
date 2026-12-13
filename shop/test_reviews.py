@@ -79,6 +79,41 @@ class ProductReviewTests(TestCase):
                 self.assertFalse(review.is_approved)
                 self.assertNotContains(self.client.get(self.detail), review.comment)
 
+    def test_manager_can_delete_approved_and_pending_reviews(self):
+        approved = ProductReview.objects.create(
+            product=self.product, name='مریم', rating=5,
+            comment='نظر تاییدشده برای حذف', is_approved=True,
+        )
+        pending = ProductReview.objects.create(
+            product=self.product, name='سارا', rating=3,
+            comment='نظر در انتظار برای حذف', is_approved=False,
+        )
+        manager = Client()
+        manager.force_login(self.manager)
+        self.assertContains(manager.get(self.queue), 'حذف نظر', count=2)
+
+        for review in (approved, pending):
+            with self.subTest(approved=review.is_approved):
+                response = manager.post(reverse('management:product_review_delete', args=[review.pk]))
+                self.assertRedirects(response, self.queue)
+                self.assertFalse(ProductReview.objects.filter(pk=review.pk).exists())
+
+    def test_review_delete_requires_manager_and_post(self):
+        review = ProductReview.objects.create(
+            product=self.product, name='مریم', rating=5,
+            comment='نظر محفوظ', is_approved=True,
+        )
+        delete_url = reverse('management:product_review_delete', args=[review.pk])
+
+        manager = Client()
+        manager.force_login(self.manager)
+        self.assertEqual(manager.get(delete_url).status_code, 405)
+
+        self.client.force_login(self.customer)
+        response = self.client.post(delete_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(ProductReview.objects.filter(pk=review.pk).exists())
+
     def test_members_can_preview_only_their_own_pending_comment(self):
         self.client.post(self.submit, {'rating': 1, 'comment': 'نظر مهمان دیگر'})
         self.client.force_login(self.customer)

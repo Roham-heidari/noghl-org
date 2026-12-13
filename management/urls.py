@@ -22,6 +22,7 @@ urlpatterns = [
     # Product Reviews (Rating Management)
     path('products/reviews/', views.product_review_list, name='product_review_list'),
     path('products/reviews/<int:pk>/update/', views.product_review_update, name='product_review_update'),
+    path('products/reviews/<int:pk>/delete/', views.product_review_delete, name='product_review_delete'),
 
     # Orders
     path('orders/', views.order_list, name='order_list'),
