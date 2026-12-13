@@ -47,6 +47,31 @@ The top-level `models/` directory contains historical copies and is not included
 in the active settings/router. Database exports, backups, and generated QA files
 are also separate from runtime source.
 
+## Product ingredients
+
+The product editor stores one ingredient per line in `Product.ingredients`.
+The storefront joins names with Persian commas inside **توضیحات کامل محصول**.
+The heading is **ترکیبات رایج** for a common recipe and **ترکیبات** for a
+producer-confirmed list. Empty lists are omitted. In the editor, clear the
+common-recipe checkbox when entering the exact ingredients from the producer.
+Direct ingredient searches exclude common recipes as evidence for “contains”.
+
+Migration 0005 adds ingredient fields. Migration 0007 updates only the original
+18 catalog notes that still match their slug, source description, text and
+partial status. See [ingredient sources](ingredient-sources.md) for each list.
+
+## Favorites and product reviews
+
+The heart on each card saves or removes a product. The header heart opens
+`/shop/favorites/`. Guest saves live in the session and merge into the signed-in
+account on login. Migration 0006 adds the per-account favorites table. Forms
+work with standard POST requests, with JavaScript updating repeated cards in place.
+
+Visitors can leave a rating and a comment without signing in. A guest can
+optionally supply a display name. Managers check pending comments at
+`/management/products/reviews/?approved=pending`. Only approved ratings count
+toward the public score. Members can preview their own pending reviews.
+
 ## Search implementation
 
 | Entry point | Behavior |
@@ -60,8 +85,8 @@ are also separate from runtime source.
 `shop/search.py`. It normalizes Persian/Arabic yeh, kaf, digits, diacritics, and
 half-spaces. Every criterion is mandatory. Words match complete words and a small,
 reviewed set of culinary forms, rather than arbitrary substrings; quoted phrases
-must remain adjacent in one field. Matching reads product titles, short/full
-descriptions and category titles. The current data model has no tags field.
+must remain adjacent in one field. Matching reads product titles, descriptions,
+ingredient lists and category titles. The current data model has no tags field.
 Explicit ingredient requests require recorded ingredient evidence; absence needs
 an explicit absence statement. Uncertain or contradictory claims are excluded.
 Weights match the stored product weight or a recorded weight variant, not a

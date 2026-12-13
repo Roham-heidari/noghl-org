@@ -186,6 +186,8 @@ def product_add(request):
         slug = request.POST.get('slug', '').strip()
         category_id = request.POST.get('category')
         description = request.POST.get('description', '').strip()
+        ingredients = request.POST.get('ingredients', '').strip()
+        ingredients_partial = request.POST.get('ingredients_partial') == 'on'
         price = request.POST.get('price', '').strip()
         discount_price = request.POST.get('discount_price', '').strip() or None
         weight = request.POST.get('weight', '0').strip() or 0
@@ -240,14 +242,17 @@ def product_add(request):
             return render(request, 'management/product_form.html', {
                 'categories': categories, 'action': 'add',
                 'title': title, 'slug': slug,
-                'description': description, 'price': price, 'discount_price': discount_price,
+                'description': description, 'ingredients': ingredients,
+                'ingredients_partial': ingredients_partial,
+                'price': price, 'discount_price': discount_price,
                 'weight': weight, 'stock': stock, 'min_stock': min_stock,
                 'weight_variants': variant_rows,
             })
 
         product = Product.objects.create(
             title=title, slug=slug, category_id=category_id,
-            description=description,
+            description=description, ingredients=ingredients,
+            ingredients_partial=ingredients_partial,
             price=price, discount_price=discount_price, weight=weight, stock=stock,
             is_active=is_active, is_featured=is_featured, is_bestseller=is_bestseller,
             image=image,
@@ -277,6 +282,11 @@ def product_edit(request, pk):
         slug = request.POST.get('slug', '').strip()
         category_id = request.POST.get('category')
         description = request.POST.get('description', '').strip()
+        ingredients = request.POST.get('ingredients', product.ingredients).strip()
+        ingredients_partial = (
+            request.POST.get('ingredients_partial') == 'on'
+            if 'ingredients' in request.POST else product.ingredients_partial
+        )
         price = request.POST.get('price', '').strip()
         discount_price = request.POST.get('discount_price', '').strip() or None
         weight = request.POST.get('weight', '0').strip() or 0
@@ -331,7 +341,9 @@ def product_edit(request, pk):
             return render(request, 'management/product_form.html', {
                 'product': product, 'categories': categories, 'action': 'edit',
                 'title': title, 'slug': slug,
-                'description': description, 'price': price, 'discount_price': discount_price,
+                'description': description, 'ingredients': ingredients,
+                'ingredients_partial': ingredients_partial,
+                'price': price, 'discount_price': discount_price,
                 'weight': weight, 'stock': stock, 'min_stock': min_stock,
                 'weight_variants': variant_rows,
             })
@@ -340,6 +352,8 @@ def product_edit(request, pk):
         product.slug = slug
         product.category_id = category_id
         product.description = description
+        product.ingredients = ingredients
+        product.ingredients_partial = ingredients_partial
         product.price = price
         product.discount_price = discount_price
         product.weight = weight
@@ -362,6 +376,8 @@ def product_edit(request, pk):
         'title': product.title,
         'slug': product.slug,
         'description': product.description,
+        'ingredients': product.ingredients,
+        'ingredients_partial': product.ingredients_partial,
         'price': product.price,
         'discount_price': product.discount_price,
         'weight': product.weight,

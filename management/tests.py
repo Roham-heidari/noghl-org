@@ -21,6 +21,7 @@ class ProductEditingTests(TestCase):
         cls.product = Product.objects.create(
             category=cls.category, title='نقل', slug='management-product',
             description='ترکیبات: بادام و گلاب', price=200000, stock=5,
+            ingredients='بادام\nشکر\nگلاب',
         )
         cls.variant = ProductWeightVariant.objects.create(
             product=cls.product, weight_grams=250, price_toman=120000,
@@ -33,6 +34,7 @@ class ProductEditingTests(TestCase):
         return {
             'title': self.product.title, 'slug': self.product.slug,
             'category': self.category.pk, 'description': self.product.description,
+            'ingredients': self.product.ingredients,
             'price': 200000, 'stock': 5, 'weight': 250, 'is_active': 'on',
             'variant_id[]': [str(self.variant.pk)],
             'variant_weight[]': ['250'], 'variant_price[]': ['120000'], **overrides,
@@ -41,25 +43,86 @@ class ProductEditingTests(TestCase):
     def test_add_and_edit_full_description_with_ingredients_and_variants(self):
         data = self.data(**{
             'slug': 'management-created', 'description': 'شرح محصول\nترکیبات: گردو، شکر و گلاب',
+            'ingredients': '  گردو\nشکر\nگلاب  ', 'ingredients_partial': 'on',
             'variant_id[]': [''], 'variant_weight[]': ['500'], 'variant_price[]': ['240000'],
         })
         response = self.client.post(reverse('management:product_add'), data)
         self.assertEqual(response.status_code, 302)
         product = Product.objects.get(slug='management-created')
         self.assertEqual(product.description, data['description'])
+        self.assertEqual(product.ingredients, 'گردو\nشکر\nگلاب')
+        self.assertTrue(product.ingredients_partial)
         variant = product.weight_variants.get()
         self.assertEqual((variant.weight_grams, variant.price_toman), (500, 240000))
         data.update({'description': 'اطلاعات کامل تازه\nترکیبات: گردو و شکر',
+                     'ingredients': ' گردو\nشکر ',
                      'variant_id[]': [str(variant.pk)], 'variant_price[]': ['250000']})
         response = self.client.post(reverse('management:product_edit', args=[product.pk]), data)
         self.assertEqual(response.status_code, 302)
         product.refresh_from_db()
         variant.refresh_from_db()
         self.assertEqual(product.description, data['description'])
+        self.assertEqual(product.ingredients, 'گردو\nشکر')
         self.assertEqual(variant.price_toman, 250000)
         response = self.client.get(reverse('management:product_edit', args=[product.pk]))
         self.assertContains(response, 'name="description"')
+        self.assertContains(response, 'name="ingredients"')
+        self.assertContains(response, 'گردو\nشکر')
         self.assertNotContains(response, 'short_description')
+
+    def test_invalid_add_and_edit_preserve_and_escape_submitted_ingredients(self):
+        ingredients = 'گردو\n</textarea><script>alert(1)</script>'
+        for action, args in (('product_add', []), ('product_edit', [self.product.pk])):
+            with self.subTest(action=action):
+                response = self.client.post(reverse(f'management:{action}', args=args), self.data(
+                    title='', ingredients=ingredients, ingredients_partial='on',
+                ))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context['ingredients'], ingredients)
+                self.assertTrue(response.context['ingredients_partial'])
+                self.assertContains(response, '&lt;/textarea&gt;&lt;script&gt;alert(1)&lt;/script&gt;')
+                self.assertNotContains(response, '</textarea><script>alert(1)</script>')
+                self.product.refresh_from_db()
+                self.assertEqual(self.product.ingredients, 'بادام\nشکر\nگلاب')
+
+    def test_edit_omitted_ingredients_preserves_existing_value_and_blank_clears_it(self):
+        self.product.ingredients_partial = True
+        self.product.save(update_fields=['ingredients_partial'])
+        data = self.data()
+        del data['ingredients']
+        url = reverse('management:product_edit', args=[self.product.pk])
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.ingredients, 'بادام\nشکر\nگلاب')
+        self.assertTrue(self.product.ingredients_partial)
+        data['ingredients'] = '  '
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.ingredients, '')
+        self.assertFalse(self.product.ingredients_partial)
+
+    def test_manager_completes_a_partial_list_after_an_invalid_edit(self):
+        url = reverse('management:product_edit', args=[self.product.pk])
+        detail = self.product.get_absolute_url()
+        partial = self.data(ingredients='بادام', ingredients_partial='on')
+        self.assertEqual(self.client.post(url, partial).status_code, 302)
+        self.assertTrue(self.client.get(url).context['ingredients_partial'])
+        self.assertContains(self.client.get(detail), 'ترکیبات رایج')
+
+        complete = self.data(ingredients='بادام\nگلاب')
+        invalid = self.client.post(url, {**complete, 'title': ''})
+        self.assertFalse(invalid.context['ingredients_partial'])
+        self.assertEqual(invalid.context['ingredients'], complete['ingredients'])
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.ingredients_partial)
+        self.assertEqual(self.product.ingredients, 'بادام')
+
+        self.assertEqual(self.client.post(url, complete).status_code, 302)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ingredients_partial)
+        self.assertEqual(self.product.ingredients, complete['ingredients'])
+        self.assertNotContains(self.client.get(detail), 'ترکیبات رایج')
+        self.assertContains(self.client.get(detail), 'بادام، گلاب')
 
     def test_invalid_variant_keeps_database_and_submitted_rows(self):
         for weight, price in (('0', '120000'), ('250', '0'), ('bad', '120000'), ('250', '')):

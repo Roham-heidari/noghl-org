@@ -2,12 +2,12 @@ from urllib.parse import urlencode
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_GET, require_POST
 from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.db.models import Count, Q
 from home.templatetags.persian import persian_number
+from .forms import ProductReviewForm
 from .models import (
     MAX_SEARCH_LENGTH, Category, Product, ProductReview, ProductWeightVariant,
     normalized_search_field, search_condition, search_terms,
@@ -104,26 +104,24 @@ def category_detail(request, slug):
     return render(request, 'shop/category_detail.html', context)
 
 
-def product_detail(request, slug):
+def product_detail(request, slug, *, review_form=None):
     product = get_object_or_404(
         Product.objects.select_related('category').prefetch_related('images', 'weight_variants'),
         slug=slug, is_active=True,
     )
     images = product.images.all()
     purchase = product.purchase_options
+    visible = Q(is_approved=True)
     if request.user.is_authenticated:
-        reviews = product.reviews.filter(
-            Q(is_approved=True) | Q(user=request.user)
-        ).distinct().select_related('user')
-    else:
-        reviews = product.reviews.filter(is_approved=True).select_related('user')
+        visible |= Q(user=request.user)
+    reviews = product.reviews.filter(visible)
+    # Members can preview their own pending comments, but only public ratings count.
+    ratings = [review.rating for review in reviews if review.is_approved]
     related = Product.objects.filter(
         category=product.category, is_active=True
     ).exclude(id=product.id).select_related('category').prefetch_related('images', 'weight_variants')[:4]
 
-    avg_rating = 0
-    if reviews:
-        avg_rating = sum(r.rating for r in reviews) / len(reviews)
+    avg_rating = sum(ratings) / len(ratings) if ratings else 0
 
     context = {
         'product': product,
@@ -131,9 +129,11 @@ def product_detail(request, slug):
         'purchase': purchase,
         'weight_variants': purchase.variants,
         'reviews': reviews,
+        'review_form': review_form if review_form is not None else ProductReviewForm(),
         'related': related,
         'avg_rating': round(avg_rating, 1),
-        'review_count': reviews.count(),
+        'rating_stars': int(avg_rating + .5),
+        'review_count': len(ratings),
     }
     return render(request, 'shop/product_detail.html', context)
 
@@ -220,28 +220,20 @@ def search_suggest(request):
     return JsonResponse(data)
 
 
-@login_required
 @require_POST
 def add_review(request, slug):
-    """ثبت نظر مشتری برای یک محصول (فقط کاربران وارد به سایت)"""
+    """ثبت نظر مهمان یا کاربر برای بررسی مدیر فروشگاه."""
+    form = ProductReviewForm(request.POST)
+    if not form.is_valid():
+        return product_detail(request, slug, review_form=form)
+
     product = get_object_or_404(Product, slug=slug, is_active=True)
-    rating = request.POST.get('rating')
-    comment = (request.POST.get('comment') or '').strip()
-    name = (request.POST.get('name') or '').strip() or request.user.get_full_name() or request.user.email
-
-    if not rating or not comment:
-        messages.error(request, 'لطفاً امتیاز و متن نظر را وارد کنید.')
-        return redirect('shop:product_detail', slug=slug)
-
-    try:
-        rating = int(rating)
-    except (ValueError, TypeError):
-        rating = 5
-    rating = max(1, min(5, rating))
+    user = request.user if request.user.is_authenticated else None
+    name = (user.get_full_name() or 'مشتری') if user else (form.cleaned_data['name'] or 'مهمان')
 
     ProductReview.objects.create(
-        product=product, user=request.user, name=name,
-        rating=rating, comment=comment, is_approved=False,
+        product=product, user=user, name=name[:100],
+        rating=form.cleaned_data['rating'], comment=form.cleaned_data['comment'], is_approved=False,
     )
-    messages.success(request, 'نظر شما با موفقیت ثبت شد و پس از بررسی و تایید نمایش داده می‌شود.')
-    return redirect('shop:product_detail', slug=slug)
+    messages.success(request, 'نظر شما ثبت شد و پس از تأیید مدیر منتشر می‌شود.')
+    return redirect(product.get_absolute_url() + '#reviews')

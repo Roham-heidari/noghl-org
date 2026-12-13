@@ -1,0 +1,8 @@
+{% load persian %}
+<span class="review-score" role="img" aria-label="امتیاز {{ score|persian_number }} از ۵" dir="ltr">
+    {% for star in "12345" %}
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="{% if forloop.counter <= score %}currentColor{% else %}none{% endif %}">
+        <use href="#review-star"></use>
+    </svg>
+    {% endfor %}
+</span>

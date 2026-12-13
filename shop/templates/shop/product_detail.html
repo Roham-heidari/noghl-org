@@ -8,7 +8,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'product-gallery.css' %}?v=20261206-gallery-2">
-<link rel="stylesheet" href="{% static 'product-detail.css' %}?v=20261207">
+<link rel="stylesheet" href="{% static 'product-detail.css' %}?v=20261213-catalog">
 {% endblock extra_css %}
 
 {% block content %}
@@ -26,16 +26,15 @@
 
                     <h1 class="detail-title">{{ product.title }}</h1>
 
-                    <div class="product-rating">
-                        {% for i in "12345"|make_list %}
-                        {% if forloop.counter <= product.reviews.count|default:0 %}
-                        <i class="fa-solid fa-star" style="color:#D4A373;"></i>
-                        {% else %}
-                        <i class="fa-regular fa-star" style="color:#D4A373;"></i>
-                        {% endif %}
-                        {% endfor %}
-                        <span>({{ review_count }} نظر)</span>
-                    </div>
+                    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+                        <defs>
+                            <path id="review-star" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 2 15 8.4 22 9.4 17 14.3 18.2 21.3 12 18 5.8 21.3 7 14.3 2 9.4 9 8.4Z"/>
+                        </defs>
+                    </svg>
+                    <a class="product-rating" href="#reviews" aria-label="{% if review_count %}امتیاز {{ avg_rating }} از ۵، {% endif %}{{ review_count|persian_number }} نظر">
+                        {% include 'shop/includes/review_score.html' with score=rating_stars only %}
+                        <span>({{ review_count|persian_number }} نظر)</span>
+                    </a>
 
                     <div class="detail-price" aria-live="polite" aria-atomic="true">
                         <span id="currentPrice">{% if purchase.price %}{{ purchase.price|persian_number }} تومان{% else %}قیمت نامشخص{% endif %}</span>
@@ -95,6 +94,14 @@
         <div class="product-description reveal" style="margin-top: 40px;">
             <h2>توضیحات کامل محصول</h2>
             <p>{{ product.description|default:'توضیحات این محصول هنوز ثبت نشده است.' }}</p>
+            {% with ingredients=product.ingredient_list %}
+            {% if ingredients %}
+            <section class="product-ingredients" aria-labelledby="ingredients-title" dir="rtl">
+                <h3 id="ingredients-title">ترکیبات{% if product.ingredients_partial %} رایج{% endif %}</h3>
+                <p class="product-ingredients-list">{{ ingredients|join:'، ' }}</p>
+            </section>
+            {% endif %}
+            {% endwith %}
         </div>
 
         <!-- Related Products -->
@@ -109,80 +116,52 @@
             </div>
         </div>
 
-        <!-- Reviews -->
-        <div style="margin-top: 40px;">
-            <h3 style="font-size:1.25rem; color:#2d221d; margin-bottom:16px;">نظرات مشتریان</h3>
-            {% if reviews %}
-            <div style="display:flex; gap:16px; flex-wrap:wrap;">
-                {% for review in reviews %}
-                <div style="background:#fff; border:1px solid #e7dccf; border-radius:14px; padding:16px; min-width:min(260px, 100%);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span style="font-weight:700; color:#2d221d; font-size:0.9rem;">{{ review.name }}</span>
-                        <div class="stars" style="font-size:0.9rem;">
-                            {% for i in "12345"|make_list %}
-                            {% if forloop.counter <= review.rating %}<i class="fa-solid fa-star" style="color:#D4A373;"></i>{% else %}<i class="fa-regular fa-star" style="color:#D4A373;"></i>{% endif %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                    <p style="color:#5c4a3e; font-size:0.9rem; line-height:1.5;">{{ review.comment }}</p>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <p style="color:#7a6f6d;">هنوز نظری برای این محصول ثبت نشده است.</p>
-            {% endif %}
-        </div>
+        <section class="product-reviews" id="reviews" aria-labelledby="reviews-title">
+            <h2 id="reviews-title">نظرات مشتریان</h2>
+            {% for review in reviews %}
+            <article class="product-review">
+                <header>
+                    <strong>{{ review.name }}</strong>
+                    {% if not review.user_id and review.name != 'مهمان' %}<span>مهمان</span>{% endif %}
+                    {% if not review.is_approved %}<span>در انتظار تأیید مدیر</span>{% endif %}
+                    {% include 'shop/includes/review_score.html' with score=review.rating only %}
+                </header>
+                <p>{{ review.comment }}</p>
+            </article>
+            {% empty %}
+            <p>هنوز نظری برای این محصول منتشر نشده است.</p>
+            {% endfor %}
 
-        <!-- ثبت نظر جدید -->
-        <div class="product-reviews-add reveal" style="margin-top: 40px;">
-            <h3 style="font-size:1.25rem; color:#2d221d; margin-bottom:16px;">افزودن نظر شما</h3>
-            {% if user.is_authenticated %}
-            <form method="post" action="{% url 'shop:add_review' slug=product.slug %}" class="review-form">
+            <form id="review-form" method="post" action="{% url 'shop:add_review' slug=product.slug %}#review-form" class="review-form">
                 {% csrf_token %}
-                <div style="margin-bottom:12px; direction:ltr;">
-                    <label style="display:block; font-weight:600; color:#2d221d; margin-bottom:6px;">امتیاز شما:</label>
-                    <div class="star-rating" style="display:inline-flex; gap:4px;">
-                        <input type="radio" name="rating" id="star1" value="1">
-                        <label for="star1" class="star">★</label>
-                        <input type="radio" name="rating" id="star2" value="2">
-                        <label for="star2" class="star">★</label>
-                        <input type="radio" name="rating" id="star3" value="3">
-                        <label for="star3" class="star">★</label>
-                        <input type="radio" name="rating" id="star4" value="4">
-                        <label for="star4" class="star">★</label>
-                        <input type="radio" name="rating" id="star5" value="5">
-                        <label for="star5" class="star">★</label>
+                <h3>ثبت نظر شما</h3>
+                <p>نظر شما پس از تأیید مدیر منتشر می‌شود.</p>
+                {% if not user.is_authenticated %}
+                <label for="{{ review_form.name.id_for_label }}">نام نمایشی (اختیاری)</label>
+                {{ review_form.name }}
+                {{ review_form.name.errors }}
+                {% endif %}
+                <fieldset>
+                    <legend>امتیاز شما</legend>
+                    <div class="review-rating" dir="ltr">
+                        {% for option in review_form.rating %}
+                        <label for="{{ option.id_for_label }}">
+                            {{ option.tag }}
+                            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+                                <use href="#review-star"></use>
+                            </svg>
+                            <span class="review-rating-label">{{ option.choice_label|persian_number }} از ۵</span>
+                        </label>
+                        {% endfor %}
                     </div>
-                </div>
-                <div style="margin-bottom:14px;">
-                    <label style="display:block; font-weight:600; color:#2d221d; margin-bottom:6px;">نظر شما:</label>
-                    <textarea name="comment" rows="4" placeholder="نظر خود را بنویسید..." style="width:100%; padding:10px; border:1px solid #e7dccf; border-radius:10px; resize:vertical;" required></textarea>
-                </div>
+                    {{ review_form.rating.errors }}
+                </fieldset>
+                <label for="{{ review_form.comment.id_for_label }}">نظر شما</label>
+                {{ review_form.comment }}
+                {{ review_form.comment.errors }}
                 <button type="submit" class="btn btn-primary">ثبت نظر</button>
             </form>
-            <script>
-                (function(){
-                    var inputs = document.querySelectorAll('.review-form .star-rating input');
-                    var labels = document.querySelectorAll('.review-form .star-rating label');
-
-                    function refresh(){
-                        labels.forEach(function(l){l.classList.remove('selected');});
-                        var checked = document.querySelector('.review-form .star-rating input:checked');
-
-                        if(checked){
-                            var idx = Array.prototype.indexOf.call(inputs, checked);
-                            for(var i=0;i<=idx;i++) labels[i].classList.add('selected');
-                        }
-                    }
-
-                    inputs.forEach(function(r){r.addEventListener('change', refresh);});
-                    refresh();
-                })();
-            </script>
-            {% else %}
-            <p style="color:#7a6f6d;">برای ثبت نظر <a href="{% url 'account:login' %}?next={{ request.path }}">وارد حساب کاربری خود شوید</a>.</p>
-            {% endif %}
-        </div>
+        </section>
     </div>
 </section>
 {% endblock content %}

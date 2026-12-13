@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}علاقه‌مندی‌های من | تاتلی دانه{% endblock %}
+
+{% block content %}
+<section class="section-padding favorites-page">
+    <div class="container">
+        <div class="section-header with-btn">
+            <h1 class="section-title">علاقه‌مندی‌های من</h1>
+            <a href="{% url 'shop:product_list' %}" class="btn btn-sm btn-outline">مشاهده همه محصولات</a>
+        </div>
+        <div class="product-grid" data-favorites-list>
+            {% for product in products %}
+                {% include 'shop/includes/product_card.html' with product=product %}
+            {% endfor %}
+        </div>
+        <div class="favorites-empty" {% if products %}hidden{% endif %}>
+            {% include 'shop/includes/heart.html' %}
+            <h2>هنوز محصولی ذخیره نکرده‌اید</h2>
+            <p>روی قلب کنار عکس هر محصول بزنید تا اینجا ذخیره شود.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Subquery, Value, When
@@ -18,6 +19,7 @@ class ProductQuerySet(models.QuerySet):
             return self.none()
         fields = ('title', 'description', 'category__title')
         aliases = {f'_search_{index}': normalized_search_field(field) for index, field in enumerate(fields)}
+        aliases['_search_ingredients'] = normalized_search_field('ingredients')
         products = self.alias(**aliases)
         title_hits = Value(0, output_field=IntegerField())
         condition = Q()
@@ -29,7 +31,7 @@ class ProductQuerySet(models.QuerySet):
                 )})
                 condition &= Q(weight=criterion.grams) | Q(**{weight_alias: True})
                 continue
-            condition &= criterion_condition(criterion, *aliases)
+            condition &= criterion_condition(criterion, *aliases, ingredient_fields=('_search_ingredients',))
             hit = Case(
                 When(criterion_condition(criterion, '_search_0'), then=Value(1)),
                 default=Value(0), output_field=IntegerField(),
@@ -101,8 +103,13 @@ class Product(models.Model):
     slug = models.SlugField(unique=True, verbose_name="متن URL")
     description = models.TextField(
         verbose_name="توضیحات کامل",
-        help_text="تمام اطلاعات محصول، از جمله ترکیبات و مواد اولیه در صورت وجود، را در توضیحات کامل وارد کنید.",
+        help_text="معرفی و ویژگی‌های محصول را بنویسید و مواد اولیه را در بخش ترکیبات وارد کنید.",
     )
+    ingredients = models.TextField(
+        blank=True, default='', verbose_name="ترکیبات",
+        help_text="تمام مواد اولیه واقعی محصول را، هر مورد در یک خط، وارد کنید.",
+    )
+    ingredients_partial = models.BooleanField(default=False, verbose_name="نمایش به‌عنوان «ترکیبات رایج»")
     price = models.PositiveIntegerField(verbose_name="قیمت (تومان)")
     discount_price = models.PositiveIntegerField(
         blank=True, null=True, verbose_name="قیمت تخفیف‌دار (تومان)"
@@ -133,6 +140,10 @@ class Product(models.Model):
 
     def get_absolute_url(self):
         return reverse('shop:product_detail', kwargs={'slug': self.slug})
+
+    @property
+    def ingredient_list(self):
+        return tuple(line.strip() for line in self.ingredients.splitlines() if line.strip())
 
     @property
     def has_discount(self):
@@ -176,6 +187,16 @@ class ProductWeightVariant(models.Model):
 
     def __str__(self):
         return f'{self.weight_grams} گرم - {self.price_toman:,} تومان'
+
+
+class Favorite(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favorites')
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='favorites')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'product'], name='unique_favorite_product_per_user'),
+        ]
 
 
 class ProductImage(models.Model):

@@ -11,8 +11,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=20261206-cards2">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=20261212-categories">
     <link rel="stylesheet" href="{% static 'search.css' %}?v=20261206-cards2">
+    <link rel="stylesheet" href="{% static 'favorites.css' %}">
     {% block extra_css %}{% endblock extra_css %}
     <noscript><style>.reveal { opacity: 1; transform: none; }</style></noscript>
 </head>
@@ -49,15 +50,15 @@
 
         <div class="header-main">
             <div class="container header-flex">
-                <a href="{% url 'home:home' %}" class="logo">
-                    <img src="{% static 'images/tatli-logo-circle-no-margin.png' %}" width="85" height="85" alt="cdc">
+                <a href="{% url 'home:home' %}" class="logo" aria-label="صفحه اصلی تاتلی دانه">
+                    <img src="{% static 'images/tatli-logo-circle-no-margin.png' %}" width="85" height="85" alt="">
                     <span>TATLI DENE</span>
                 </a>
 
                 <nav class="main-nav" id="mainNav">
                     <ul class="nav-list">
                         <li><a href="{% url 'home:home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">صفحه اصلی</a></li>
-                        <li><a href="{% url 'shop:product_list' %}" class="{% if request.resolver_match.app_name == 'shop' %}active{% endif %}">همه محصولات</a></li>
+                        <li><a href="{% url 'shop:product_list' %}" class="{% if request.resolver_match.app_name == 'shop' and request.resolver_match.url_name != 'favorite_list' %}active{% endif %}">همه محصولات</a></li>
                         <li class="nav-dropdown">
                             <button type="button" class="nav-dropdown-toggle" aria-controls="navCategories" aria-expanded="false">دسته بندی <i class="fa-solid fa-chevron-down"></i></button>
                             <ul class="nav-dropdown-menu" id="navCategories">
@@ -75,6 +76,9 @@
 
                 <div class="header-actions">
                     {% include 'includes/search.html' with variant='inline' search_id='searchHeader' %}
+                    <a href="{% url 'shop:favorite_list' %}" class="icon-btn favorites-link" title="علاقه‌مندی‌ها" aria-label="علاقه‌مندی‌ها" {% if request.resolver_match.url_name == 'favorite_list' %}aria-current="page"{% endif %}>
+                        {% include 'shop/includes/heart.html' %}
+                    </a>
                     <a href="{% url 'orders:cart_detail' %}" class="icon-btn cart-btn" title="سبد خرید">
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="cart-count">{{ cart_item_count }}</span>
@@ -129,6 +133,7 @@
                 <h4 class="footer-title">خدمات مشتری</h4>
                 <ul class="footer-links">
                     <li><a href="{% url 'orders:cart_detail' %}">سبد خرید</a></li>
+                    <li><a href="{% url 'shop:favorite_list' %}">علاقه‌مندی‌ها</a></li>
                     <li><a href="{% url 'account:profile' %}">حساب کاربری</a></li>
                     <li><a href="{% url 'home:about' %}">درباره ما</a></li>
                     <li><a href="{% url 'home:contact' %}">تماس با ما</a></li>
@@ -271,6 +276,7 @@
         });
     </script>
     <script src="{% static 'js/search.js' %}" defer></script>
+    <script src="{% static 'js/favorites.js' %}" defer></script>
     {% block extra_js %}{% endblock extra_js %}
     <script>
         // Theme toggle (dark / light mode) — persists across all pages via localStorage

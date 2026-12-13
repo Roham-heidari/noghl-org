@@ -57,6 +57,14 @@ _UNCERTAIN_CLAIM_PREFIX = r'(?:(?:may|might|could)\s+be|ممکن\s+است|احت
 _INGREDIENT_PREFIX = r'(?:حاوی|دارای|شامل|با|وجود|محتویات|مواد\s+(?:اولیه|تشکیل\s+دهنده)|contains|containing|with|ingredients(?:\s+include)?)'
 _INGREDIENT_MODIFIER = r'(?:(?:مغز|پودر|تکه|real|natural|whole|ground)\s+){0,2}'
 _INGREDIENT_LIST = _NEGATIVE_LIST
+# A general recipe can be mentioned before or after its ingredient list.
+# Scope it to one sentence so a separate confirmed list still counts.
+_SENTENCE_END = r'[.؟!؛;\r\n]'
+_TYPICAL_RECIPE = (
+    rf'(?:^|{_SENTENCE_END})[^.؟!؛;\r\n]*'
+    rf'(?<!{_WORD})(?:معمولا\s+{_INGREDIENT_PREFIX}|در\s+دستور\s+(?:رایج|معمول))(?!{_WORD})'
+    r'[^.؟!؛;\r\n]*'
+)
 
 
 def normalize_text(value):
@@ -260,11 +268,18 @@ def _uncertain_absence_pattern(value):
     return rf'(?<!{_WORD}){_UNCERTAIN_CLAIM_PREFIX}\s+(?:(?:a|an)\s+)?{_INGREDIENT_LIST}{absence_pattern(value)}'
 
 
-def _ingredient_pattern(value):
+def _ingredient_pattern(value, *, recorded=False):
     body = _feature_body(value)
     # "With almond flavor" is not a recorded claim that it contains almonds.
     not_flavor = rf'(?![\s-]+(?:flavou?r(?:ed|ing)?|extract|essence|aroma)(?!{_WORD}))'
-    return rf'(?<!{_WORD}){_INGREDIENT_PREFIX}\s*[:：]?\s+{_INGREDIENT_LIST}{_INGREDIENT_MODIFIER}{body}(?!{_WORD}){not_flavor}'
+    prefixed = rf'(?<!{_WORD}){_INGREDIENT_PREFIX}\s*[:：]?\s+{_INGREDIENT_LIST}{_INGREDIENT_MODIFIER}{body}(?!{_WORD}){not_flavor}'
+    if not recorded:
+        return prefixed
+    # A dedicated ingredients field already supplies the ingredient assertion.
+    # Match bare list items, but do not turn "اسانس بادام" into actual almonds.
+    item_start = r'(?:^|[\r\n,،;؛]|\s+(?:و|and)\s+)'
+    listed = rf'{item_start}\s*{_INGREDIENT_MODIFIER}{body}(?!{_WORD}){not_flavor}'
+    return rf'(?:{prefixed}|{listed})'
 
 
 def _any_regex(fields, pattern):
@@ -274,7 +289,7 @@ def _any_regex(fields, pattern):
     return condition
 
 
-def criterion_condition(criterion, *fields):
+def criterion_condition(criterion, *fields, ingredient_fields=()):
     """Feature evidence in the database, excluding negated/uncertain mentions."""
     if criterion.single_letter:
         condition = Q(pk__in=[])
@@ -287,12 +302,21 @@ def criterion_condition(criterion, *fields):
     # Remove only a negated mention, preserving separate positive mentions and
     # contradictions in the same field. All regex source is bounded and escaped.
     positive = Q(pk__in=[])
+    ignored = _nonpositive_pattern(criterion.value)
+    if criterion.ingredient:
+        ignored = rf'(?:{_TYPICAL_RECIPE}|{ignored})'
     for field in fields:
-        cleaned = SearchRegexReplace(F(field), Value(_nonpositive_pattern(criterion.value)))
+        cleaned = SearchRegexReplace(F(field), Value(ignored))
         # Django accepts a conditional lookup expression directly inside Q.
-        pattern = _ingredient_pattern(criterion.value) if criterion.ingredient else feature_pattern(criterion.value)
-        positive |= Q(IRegex(cleaned, pattern))
-        positive |= Q(IRegex(cleaned, rf'(?<!{_WORD}){_feature_body(criterion.value)}\s*دار(?!{_WORD})'))
+        pattern = (_ingredient_pattern(criterion.value, recorded=field in ingredient_fields)
+                   if criterion.ingredient else feature_pattern(criterion.value))
+        match = Q(IRegex(cleaned, pattern))
+        match |= Q(IRegex(cleaned, rf'(?<!{_WORD}){_feature_body(criterion.value)}\s*دار(?!{_WORD})'))
+        # A recipe can help a shopper find the product by name, but cannot
+        # establish that this particular product contains an ingredient.
+        if criterion.ingredient and field in ingredient_fields:
+            match &= Q(ingredients_partial=False)
+        positive |= match
     if criterion.absent:
         return (absent & ~positive
                 & ~_any_regex(fields, _disputed_absence_pattern(criterion.value))

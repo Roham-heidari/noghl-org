@@ -133,7 +133,18 @@
             <div class="mg-form-group">
                 <label for="description">توضیحات کامل <span style="color:#dc2626;">*</span></label>
                 <textarea id="description" name="description" rows="7" required aria-describedby="description-help">{{ description|default:'' }}</textarea>
-                <small id="description-help">تمام اطلاعات محصول، از جمله ترکیبات و مواد اولیه در صورت وجود، را در توضیحات کامل وارد کنید.</small>
+                <small id="description-help">معرفی محصول، ویژگی‌ها و روش نگهداری را در توضیحات کامل وارد کنید.</small>
+            </div>
+
+            <div class="mg-form-group">
+                <label for="ingredients">ترکیبات</label>
+                <textarea id="ingredients" name="ingredients" rows="5" aria-describedby="ingredients-help">{{ ingredients|default:'' }}</textarea>
+                <small id="ingredients-help">نام هر ماده را در یک سطر بنویسید. در توضیحات محصول، نام‌ها با ویرگول جدا می‌شوند.</small>
+                <label class="mg-checkbox-row" for="ingredients_partial">
+                    <input type="checkbox" id="ingredients_partial" name="ingredients_partial" aria-describedby="ingredients-partial-help" {% if ingredients_partial %}checked{% endif %}>
+                    نمایش به‌عنوان «ترکیبات رایج»
+                </label>
+                <small id="ingredients-partial-help">برای دستورهای عمومی این گزینه را فعال کنید. پس از ثبت ترکیبات دقیق محصول از روی برچسب یا دستور تولید، تیک را بردارید.</small>
             </div>
 
             <div class="mg-form-row" style="margin-top:24px;">
