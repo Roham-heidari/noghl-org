@@ -6,6 +6,7 @@ from django.db.migrations.executor import MigrationExecutor
 
 # Review this list with the migration files in each schema-changing release.
 RELEASE_PLAN = (
+    ('shop', '0004_unify_product_descriptions'),
     ('shop', '0005_product_ingredients'),
     ('shop', '0006_favorites'),
     ('shop', '0007_compact_ingredients'),
@@ -34,7 +35,9 @@ class Command(BaseCommand):
 
         pending = tuple((migration.app_label, migration.name) for migration, _ in plan)
         self.stdout.write('Pending migrations: ' + ', '.join('.'.join(key) for key in pending))
-        if pending != RELEASE_PLAN or any(backwards for _, backwards in plan):
+        # A deployment may already have applied the first part of the release.
+        # Only the remaining forward steps through the reviewed target are safe.
+        if pending != RELEASE_PLAN[-len(pending):] or any(backwards for _, backwards in plan):
             raise CommandError('Unexpected migration plan. Review python manage.py migrate --plan.')
 
         call_command('migrate', *RELEASE_PLAN[-1], interactive=False, stdout=self.stdout)
